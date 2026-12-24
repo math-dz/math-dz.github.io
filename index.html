@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الأستاذ رمضاني | منصة الرياضيات التعليمية للطور الثانوي</title>
+    
+    <!-- خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        accent: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        /* خلفية رموز رياضية خفيفة */
+        .math-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        /* تأثيرات البطاقات */
+        .resource-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .resource-card:hover {
+            transform: translateY(-4px);
+        }
+        /* حركة ظهور ناعمة */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- شريط التنقل العلوي -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20">
+                <!-- الشعار والاسم -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-gradient-to-br from-primary-900 to-accent-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                        <span class="font-bold text-xl">∑</span>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-extrabold text-primary-900 dark:text-white leading-tight">الأستاذ رمضاني</h1>
+                        <p class="text-[11px] md:text-xs text-slate-500 dark:text-slate-400 font-medium">منصة الرياضيات للطور الثانوي</p>
+                    </div>
+                </a>
+
+                <!-- روابط التنقل (للحاسوب) -->
+                <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                    <a href="#levels" class="hover:text-primary-900 dark:hover:text-accent-400 transition-colors">المستويات</a>
+                    <a href="#content" class="hover:text-primary-900 dark:hover:text-accent-400 transition-colors">الدروس والتمارين</a>
+                    <button onclick="selectLevelAndScroll('1AS')" class="hover:text-primary-900 dark:hover:text-accent-400 transition-colors">1 ثانوي</button>
+                    <button onclick="selectLevelAndScroll('2AS')" class="hover:text-primary-900 dark:hover:text-accent-400 transition-colors">2 ثانوي</button>
+                    <button onclick="selectLevelAndScroll('3AS')" class="hover:text-primary-900 dark:hover:text-accent-400 transition-colors">3 ثانوي</button>
+                </nav>
+
+                <!-- أزرار التحكم (الوضع الليلي) -->
+                <div class="flex items-center gap-2">
+                    <button id="themeToggle" aria-label="تبديل المظهر" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition-colors">
+                        <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- القسم الترحيبي (Hero Section) -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-primary-900 via-[#162d6b] to-accent-700 text-white py-12 md:py-20">
+        <div class="absolute inset-0 math-pattern opacity-60"></div>
+        <!-- رموز رياضية تزيينية في الخلفية -->
+        <div class="absolute top-6 left-10 text-white/10 text-7xl font-serif select-none pointer-events-none">∫</div>
+        <div class="absolute bottom-4 right-12 text-white/10 text-8xl font-serif select-none pointer-events-none">π</div>
+        <div class="absolute top-1/2 left-1/3 text-white/5 text-6xl font-serif select-none pointer-events-none">√x</div>
+        <div class="absolute bottom-10 left-1/4 text-white/10 text-5xl font-serif select-none pointer-events-none">∞</div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs md:text-sm font-semibold mb-5">
+                <i class="fa-solid fa-graduation-cap text-accent-300"></i>
+                الموسم الدراسي 2026 / 2027
+            </span>
+            <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-4">
+                مرحباً بكم في منصة <span class="text-teal-300">الأستاذ رمضاني</span>
+            </h2>
+            <p class="max-w-2xl mx-auto text-sm sm:text-base md:text-lg text-blue-100 leading-relaxed mb-8">
+                فضاء تعليمي متكامل لطلبة الطور الثانوي (الأولى، الثانية، والثالثة ثانوي) يضم أحدث الدروس المنهجية، النشاطات المقترحة، وسلاسل التمارين المحلولة.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <a href="#levels" class="px-6 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-white font-bold shadow-lg shadow-teal-900/30 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group"></i>
+                    تصفح المستويات
+                </a>
+                <a href="#content" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/25 text-white font-bold transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i>
+                    عرض جميع الموارد
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
+
+        <!-- 1. اختيار المستوى التعليمي -->
+        <section id="levels" class="scroll-mt-24">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl md:text-2xl font-extrabold text-primary-900 dark:text-white flex items-center gap-2.5">
+                        <span class="w-1.5 h-7 rounded-full bg-accent-600 inline-block"></span>
+                        اختر المستوى الدراسي
+                    </h3>
+                    <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">حدد السنة الدراسية لعرض الدروس والنشاطات والتمارين الخاصة بها</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6" id="levelCards">
+                <!-- بطاقة السنة الأولى ثانوي -->
+                <button onclick="setLevel('1AS')" data-level="1AS" class="level-btn text-right p-5 md:p-6 rounded-2xl border-2 transition-all duration-200 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md flex items-start gap-4 group">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xl font-extrabold shrink-0 group-hover:scale-110 transition-transform">
+                        1AS
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">السنة الأولى ثانوي</h4>
+                        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">جذع مشترك علوم وتكنولوجيا</p>
+                        <span class="level-count inline-block mt-3 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                    </div>
+                </button>
+
+                <!-- بطاقة السنة الثانية ثانوي -->
+                <button onclick="setLevel('2AS')" data-level="2AS" class="level-btn text-right p-5 md:p-6 rounded-2xl border-2 transition-all duration-200 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md flex items-start gap-4 group">
+                    <div class="w-12 h-12 rounded-xl bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center text-xl font-extrabold shrink-0 group-hover:scale-110 transition-transform">
+                        2AS
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">السنة الثانية ثانوي</h4>
+                        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">علوم تجريبية، رياضيات، تقني رياضي</p>
+                        <span class="level-count inline-block mt-3 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                    </div>
+                </button>
+
+                <!-- بطاقة السنة الثالثة ثانوي -->
+                <button onclick="setLevel('3AS')" data-level="3AS" class="level-btn text-right p-5 md:p-6 rounded-2xl border-2 transition-all duration-200 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md flex items-start gap-4 group">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xl font-extrabold shrink-0 group-hover:scale-110 transition-transform">
+                        3AS
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">السنة الثالثة ثانوي</h4>
+                        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">تحضير شهادة البكالوريا</p>
+                        <span class="level-count inline-block mt-3 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. شريط التصنيفات والبحث -->
+        <section id="content" class="scroll-mt-24 space-y-6">
+            <div class="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                
+                <!-- أزرار التصنيفات -->
+                <div class="flex flex-wrap items-center gap-2" id="categoryFilters">
+                    <button onclick="setCategory('ALL')" data-cat="ALL" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-border-all"></i>
+                        الكل
+                    </button>
+                    <button onclick="setCategory('lesson')" data-cat="lesson" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-book-open"></i>
+                        الدروس
+                    </button>
+                    <button onclick="setCategory('activity')" data-cat="activity" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        النشاطات
+                    </button>
+                    <button onclick="setCategory('exercise')" data-cat="exercise" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        التمارين
+                    </button>
+                </div>
+
+                <!-- شريط البحث -->
+                <div class="relative w-full lg:w-80">
+                    <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="ابحث عن درس، تمرين، أو موضوع..." 
+                        class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 transition-all"
+                    >
+                </div>
+            </div>
+
+            <!-- معلومات عدد النتائج -->
+            <div class="flex items-center justify-between text-xs md:text-sm text-slate-500 dark:text-slate-400 px-1">
+                <p id="resultsSummary">جاري تحميل الموارد...</p>
+                <button onclick="resetFilters()" class="text-primary-700 dark:text-accent-400 hover:underline font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                    إعادة ضبط الفلتر
+                </button>
+            </div>
+
+            <!-- شبكة عرض البطاقات -->
+            <div id="resourcesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- سيتم تعبئة البطاقات عبر JavaScript -->
+            </div>
+
+            <!-- رسالة عدم وجود نتائج -->
+            <div id="emptyState" class="hidden text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h4 class="text-lg font-bold text-slate-700 dark:text-slate-200">لا توجد موارد مطابقة لبحثك</h4>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">حاول تغيير كلمة البحث أو اختيار تصنيف آخر.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- نافذة المعاينة (Modal) -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in">
+            <!-- رأس النافذة -->
+            <div class="bg-gradient-to-l from-primary-900 to-accent-700 px-6 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <i id="modalIcon" class="fa-solid fa-file-lines text-lg"></i>
+                    <span id="modalCategory" class="text-sm font-bold">معاينة المورد</span>
+                </div>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- محتوى النافذة -->
+            <div class="p-6 space-y-4">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span id="modalLevelBadge" class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"></span>
+                    <span id="modalTerm" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"></span>
+                </div>
+                <h3 id="modalTitle" class="text-xl font-extrabold text-slate-900 dark:text-white leading-snug"></h3>
+                <p id="modalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+                
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <h5 class="text-xs font-bold text-primary-900 dark:text-accent-400 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-check"></i>
+                        محتويات الملف:
+                    </h5>
+                    <ul id="modalHighlights" class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc list-inside"></ul>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-colors">
+                        إغلاق
+                    </button>
+                    <button onclick="simulateDownload(currentModalItemTitle)" class="px-5 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-bold text-sm shadow-md transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        تحميل بصيغة PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار عائم (Toast Notification) -->
+    <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-3 px-5 py-3.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl text-sm font-bold transition-all">
+        <i class="fa-solid fa-circle-check text-teal-400 dark:text-teal-600 text-lg"></i>
+        <span id="toastMessage">تم بدء تحميل الملف بنجاح</span>
+    </div>
+
+    <!-- التذييل (Footer) -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-right">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-primary-900 text-white flex items-center justify-center font-bold">∑</div>
+                <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
+                    © 2026 الأستاذ رمضاني - جميع الحقوق محفوظة
+                </p>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                منصة تعليمية مخصصة لمادة الرياضيات للطور الثانوي (1AS - 2AS - 3AS)
+            </p>
+        </div>
+    </footer>
+
+    <!-- السكربت التفاعلي -->
+    <script>
+        // بيانات الموارد التعليمية النموذجية
+        const resources = [
+            // السنة الأولى ثانوي (1AS)
+            {
+                id: 1,
+                level: '1AS',
+                levelName: 'السنة الأولى ثانوي',
+                category: 'lesson',
+                title: 'الأعداد والحساب والمجموعات الأساسية',
+                description: 'شرح مفصل لمجموعات الأعداد (N, Z, D, Q, R)، القوى الصحيحة، الجذور التربيعية، والكتابة العلمية.',
+                term: 'الفصل الأول',
+                highlights: ['مجموعات الأعداد والعلاقات بينها', 'قواعد الحساب على القوى والجذور', 'القيمة المضبوطة والقيمة المقربة']
+            },
+            {
+                id: 2,
+                level: '1AS',
+                levelName: 'السنة الأولى ثانوي',
+                category: 'activity',
+                title: 'نشاط تطبيقي: الترتيب والمجالات والقيمة المطلقة',
+                description: 'نشاط تمهيدي لاكتشاف مفهوم المجال، المسافة بين عددين حقيقيين، وحل معادلات تتضمن قيمة مطلقة بيانياً.',
+                term: 'الفصل الأول',
+                highlights: ['تمثيل المجالات على المستقيم العددي', 'حساب تقاطع واتحاد مجالين', 'تفسير القيمة المطلقة هندسياً']
+            },
+            {
+                id: 3,
+                level: '1AS',
+                levelName: 'السنة الأولى ثانوي',
+                category: 'exercise',
+                title: 'سلسلة تمارين محلولة: عموميات على الدوال',
+                description: 'مجموعة من التمارين المتدرجة حول مجموعة التعريف، اتجاه التغير، القيم الحدية، والتمثيل البياني للدوال.',
+                term: 'الفصل الثاني',
+                highlights: ['12 تمريناً متدرج الصعوبة', 'استخراج جدول التغيرات من البيان', 'شفعية الدوال (زوجية / فردية)']
+            },
+            {
+                id: 4,
+                level: '1AS',
+                levelName: 'السنة الأولى ثانوي',
+                category: 'lesson',
+                title: 'الدوال المرجعية: مربع، مقلوب، جيب وجيب التمام',
+                description: 'دراسة شاملة للدوال المرجعية مع تمثيلاتها البيانية وجداول تغيراتها وكيفية توظيفها في حل المتراجحات.',
+                term: 'الفصل الثاني',
+                highlights: ['الدالة مربع والدالة مقلوب', 'الدائرة المثلثية والقيم الشهيرة', 'تمثيل دالة انطلاقاً من دالة مرجعية']
+            },
+
+            // السنة الثانية ثانوي (2AS)
+            {
+                id: 5,
+                level: '2AS',
+                levelName: 'السنة الثانية ثانوي',
+                category: 'lesson',
+                title: 'الاشتقاقية وتطبيقاتها في دراسة الدوال',
+                description: 'العدد المشتق، معادلة المماس، الدوال المشتقة للدوال المألوفة، وعلاقة إشارة المشتقة باتجاه تغير الدالة.',
+                term: 'الفصل الأول',
+                highlights: ['حساب العدد المشتق عند نقطة', 'جدول مشتقات الدوال المألوفة', 'تعيين القيم الحدية المحلية']
+            },
+            {
+                id: 6,
+                level: '2AS',
+                levelName: 'السنة الثانية ثانوي',
+                category: 'activity',
+                title: 'نشاط: استكشاف الدوال كثيرات الحدود من الدرجة الثانية',
+                description: 'نشاط موجه لاستعمال المميز دلتا (Δ) في تحليل العبارات الجبرية ودراسة إشارة ثلاثي الحدود.',
+                term: 'الفصل الأول',
+                highlights: ['الشكل النموذجي لكثير حدود', 'حل معادلات ومتراجحات من الدرجة الثانية', 'التفسير البياني للحلول']
+            },
+            {
+                id: 7,
+                level: '2AS',
+                levelName: 'السنة الثانية ثانوي',
+                category: 'exercise',
+                title: 'سلسلة تمارين: المتتاليات العددية والحسابية والهندسية',
+                description: 'تمارين شاملة لحساب الحدود، إثبات طبيعة المتتالية، حساب المجموع، ودراسة اتجاه تغير متتالية.',
+                term: 'الفصل الثاني',
+                highlights: ['عبارة الحد العام للمتتاليتين', 'حساب مجاميع حدود متتابعة', 'مسائل تطبيقية في الحياة اليومية']
+            },
+            {
+                id: 8,
+                level: '2AS',
+                levelName: 'السنة الثانية ثانوي',
+                category: 'lesson',
+                title: 'النهايات والسلوك التقاربي للمنحنيات',
+                description: 'حساب النهايات عند أطراف مجموعة التعريف، المستقيمات المقاربة الأفقية والعمودية والمائلة.',
+                term: 'الفصل الثاني',
+                highlights: ['العمليات على النهايات', 'إزالة حالات عدم التعيين', 'إثبات وجود مستقيم مقارب مائل']
+            },
+
+            // السنة الثالثة ثانوي (3AS)
+            {
+                id: 9,
+                level: '3AS',
+                levelName: 'السنة الثالثة ثانوي',
+                category: 'lesson',
+                title: 'النهايات والاستمرارية ومبرهنة القيم المتوسطة',
+                description: 'درس مفصل لتحضير البكالوريا يشمل الاستمرارية، إزالة حالات عدم التعيين، وتطبيقات مبرهنة القيم المتوسطة.',
+                term: 'الفصل الأول',
+                highlights: ['مبرهنة القيم المتوسطة والحل الوحيد', 'النهاية بالمقارنة والحصر', 'استمرارية دالة على مجال']
+            },
+            {
+                id: 10,
+                level: '3AS',
+                levelName: 'السنة الثالثة ثانوي',
+                category: 'exercise',
+                title: 'سلسلة البكالوريا: الدالة الأسية واللوغاريتمية',
+                description: 'مسائل شاملة مقتبسة من مواضيع بكالوريا سابقة مع الحل النموذجي المفصل وسلم التنقيط.',
+                term: 'الفصل الثاني',
+                highlights: ['10 مسائل شاملة بالحل المفصل', 'النهايات الشهيرة للدالة exp و ln', 'القراءة البيانية والمناقشة البيانية']
+            },
+            {
+                id: 11,
+                level: '3AS',
+                levelName: 'السنة الثالثة ثانوي',
+                category: 'activity',
+                title: 'نشاط: المتتاليات العددية والبرهان بالتراجع',
+                description: 'نشاط تطبيقي يرسخ خطوات البرهان بالتراجع ودراسة تقارب المتتاليات المحدودة والرتيبة.',
+                term: 'الفصل الأول',
+                highlights: ['مراحل البرهان بالتراجع الثلاث', 'استعمال دالة مرفقة لدراسة المتتالية', 'متتالية مساعدة هندسية أو حسابية']
+            },
+            {
+                id: 12,
+                level: '3AS',
+                levelName: 'السنة الثالثة ثانوي',
+                category: 'lesson',
+                title: 'الاحتمالات الشرطية وشجرة الاحتمالات',
+                description: 'قواعد الاحتمالات، المتغير العشوائي، قانون الاحتمال، حساب الأمل الرياضياتي، والتباين والانحراف المعياري.',
+                term: 'الفصل الثالث',
+                highlights: ['بناء شجرة الاحتمالات المتوازنة', 'دستور الاحتمالات الكلية', 'الأمل الرياضياتي والتباين']
+            }
+        ];
+
+        // حالة الفلترة الحالية
+        let activeLevel = 'ALL';
+        let activeCategory = 'ALL';
+        let searchQuery = '';
+        let currentModalItemTitle = '';
+
+        // إعدادات التصنيفات (الأيقونات والألوان)
+        const categoryMeta = {
+            lesson: {
+                label: 'درس',
+                icon: 'fa-book-open',
+                badgeClass: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+                borderAccent: 'border-t-blue-600'
+            },
+            activity: {
+                label: 'نشاط',
+                icon: 'fa-lightbulb',
+                badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+                borderAccent: 'border-t-amber-500'
+            },
+            exercise: {
+                label: 'تمارين',
+                icon: 'fa-pen-to-square',
+                badgeClass: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300',
+                borderAccent: 'border-t-teal-600'
+            }
+        };
+
+        // تحديث عدادات المستويات
+        function updateLevelCounts() {
+            ['1AS', '2AS', '3AS'].forEach(lvl => {
+                const count = resources.filter(r => r.level === lvl).length;
+                const btn = document.querySelector(`.level-btn[data-level="${lvl}"] .level-count`);
+                if (btn) btn.textContent = `${count} موارد متاحة`;
+            });
+        }
+
+        // تحديث مظهر أزرار المستويات
+        function updateLevelButtonsUI() {
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                const lvl = btn.getAttribute('data-level');
+                if (lvl === activeLevel) {
+                    btn.classList.add('border-accent-600', 'ring-2', 'ring-accent-500/30', 'bg-accent-50/40', 'dark:bg-accent-900/15');
+                    btn.classList.remove('border-slate-200', 'dark:border-slate-800');
+                } else {
+                    btn.classList.remove('border-accent-600', 'ring-2', 'ring-accent-500/30', 'bg-accent-50/40', 'dark:bg-accent-900/15');
+                    btn.classList.add('border-slate-200', 'dark:border-slate-800');
+                }
+            });
+        }
+
+        // تحديث مظهر أزرار التصنيفات
+        function updateCategoryButtonsUI() {
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const cat = btn.getAttribute('data-cat');
+                if (cat === activeCategory) {
+                    btn.classList.add('bg-primary-900', 'text-white', 'dark:bg-accent-600', 'shadow-sm');
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200', 'dark:bg-slate-800', 'dark:text-slate-300');
+                } else {
+                    btn.classList.remove('bg-primary-900', 'text-white', 'dark:bg-accent-600', 'shadow-sm');
+                    btn.classList.add('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200', 'dark:bg-slate-800', 'dark:text-slate-300');
+                }
+            });
+        }
+
+        // اختيار المستوى
+        function setLevel(lvl) {
+            activeLevel = (activeLevel === lvl) ? 'ALL' : lvl;
+            updateLevelButtonsUI();
+            renderResources();
+        }
+
+        function selectLevelAndScroll(lvl) {
+            activeLevel = lvl;
+            updateLevelButtonsUI();
+            renderResources();
+            document.getElementById('content').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // اختيار التصنيف
+        function setCategory(cat) {
+            activeCategory = cat;
+            updateCategoryButtonsUI();
+            renderResources();
+        }
+
+        // إعادة ضبط الفلاتر
+        function resetFilters() {
+            activeLevel = 'ALL';
+            activeCategory = 'ALL';
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            updateLevelButtonsUI();
+            updateCategoryButtonsUI();
+            renderResources();
+        }
+
+        // عرض البطاقات
+        function renderResources() {
+            const grid = document.getElementById('resourcesGrid');
+            const emptyState = document.getElementById('emptyState');
+            const summary = document.getElementById('resultsSummary');
+
+            const filtered = resources.filter(item => {
+                const matchLevel = (activeLevel === 'ALL') || (item.level === activeLevel);
+                const matchCat = (activeCategory === 'ALL') || (item.category === activeCategory);
+                const q = searchQuery.trim().toLowerCase();
+                const matchSearch = !q || item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+                return matchLevel && matchCat && matchSearch;
+            });
+
+            const levelText = activeLevel === 'ALL' ? 'جميع المستويات' :
+                              activeLevel === '1AS' ? 'السنة الأولى ثانوي' :
+                              activeLevel === '2AS' ? 'السنة الثانية ثانوي' : 'السنة الثالثة ثانوي';
+
+            summary.textContent = `يتم عرض ${filtered.length} من أصل ${resources.length} مورد (${levelText})`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(item => {
+                const meta = categoryMeta[item.category];
+                return `
+                <article class="resource-card animate-fade-in bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 ${meta.borderAccent} shadow-sm hover:shadow-lg flex flex-col justify-between p-5">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${meta.badgeClass}">
+                                <i class="fa-solid ${meta.icon}"></i>
+                                ${meta.label}
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">
+                                ${item.level}
+                            </span>
+                        </div>
+
+                        <h4 class="text-base md:text-lg font-extrabold text-slate-900 dark:text-white leading-snug mb-2">
+                            ${item.title}
+                        </h4>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+                            ${item.description}
+                        </p>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                            <i class="fa-regular fa-calendar text-accent-600"></i>
+                            ${item.term}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openModal(${item.id})" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-eye"></i>
+                                معاينة
+                            </button>
+                            <button onclick="simulateDownload('${item.title.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl bg-primary-900 hover:bg-primary-800 dark:bg-accent-600 dark:hover:bg-accent-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i>
+                                تحميل
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // فتح نافذة المعاينة
+        function openModal(id) {
+            const item = resources.find(r => r.id === id);
+            if (!item) return;
+
+            const meta = categoryMeta[item.category];
+            currentModalItemTitle = item.title;
+
+            document.getElementById('modalCategory').textContent = `معاينة ${meta.label}`;
+            document.getElementById('modalIcon').className = `fa-solid ${meta.icon} text-lg`;
+            document.getElementById('modalLevelBadge').textContent = item.levelName;
+            document.getElementById('modalTerm').textContent = item.term;
+            document.getElementById('modalTitle').textContent = item.title;
+            document.getElementById('modalDesc').textContent = item.description;
+
+            const ul = document.getElementById('modalHighlights');
+            ul.innerHTML = item.highlights.map(h => `<li>${h}</li>`).join('');
+
+            const modal = document.getElementById('previewModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // إغلاق نافذة المعاينة
+        function closeModal() {
+            const modal = document.getElementById('previewModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // إغلاق النافذة عند النقر خارجها
+        document.getElementById('previewModal').addEventListener('click', (e) => {
+            if (e.target.id === 'previewModal') closeModal();
+        });
+
+        // محاكاة التحميل مع إشعار
+        let toastTimer;
+        function simulateDownload(title) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMessage');
+            msg.textContent = `جاري تجهيز وتحميل: ${title}`;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        // البحث الفوري
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderResources();
+        });
+
+        // تبديل الوضع الليلي / النهاري
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+
+        function applyTheme(isDark) {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                themeIcon.className = 'fa-solid fa-sun text-lg';
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIcon.className = 'fa-solid fa-moon text-lg';
+            }
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            applyTheme(isDark);
+            localStorage.setItem('ramdani-theme', isDark ? 'dark' : 'light');
+        });
+
+        // التهيئة عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('ramdani-theme');
+            if (savedTheme === 'dark') applyTheme(true);
+
+            updateLevelCounts();
+            updateLevelButtonsUI();
+            updateCategoryButtonsUI();
+            renderResources();
+        });
+    </script>
+</body>
+</html>
