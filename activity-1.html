@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة توازن مرجح نقطتين</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #5a6782;
+      --accent: #1d4ed8;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --border: #dce3f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 16px;
+    }
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(23, 32, 51, 0.06);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: #fef3c7;
+      color: var(--warn);
+      border: 1px solid #fcd34d;
+    }
+    .badge.balanced {
+      background: #ccfbf1;
+      color: var(--ok);
+      border-color: #5eead4;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fbfcff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .control {
+      background: #f8faff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .readout {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+    .box {
+      background: #f8faff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .box small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      direction: ltr;
+      text-align: left;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>محاكاة توازن المسطرة — مرجح نقطتين (A, α) و (B, β)</h1>
+      <div id="statusBadge" class="badge">غير متوازن</div>
+    </div>
+
+    <canvas id="simCanvas" width="900" height="360"></canvas>
+
+    <div class="controls">
+      <div class="control">
+        <label><span>موضع الارتكاز G (على [0, 30])</span><span id="gVal">15.0 cm</span></label>
+        <input id="gSlider" type="range" min="0" max="30" step="0.1" value="15" />
+      </div>
+      <div class="control">
+        <label><span>معامل A (α)</span><span id="alphaVal">2</span></label>
+        <input id="alphaSlider" type="range" min="1" max="10" step="1" value="2" />
+      </div>
+      <div class="control">
+        <label><span>معامل B (β)</span><span id="betaVal">1</span></label>
+        <input id="betaSlider" type="range" min="1" max="10" step="1" value="1" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="snapBtn">ضع G في المرجح النظري</button>
+      <button id="toggleVectorsBtn">إظهار/إخفاء الأشعة</button>
+      <button id="resetBtn">إعادة ضبط (α=2, β=1)</button>
+    </div>
+
+    <div class="readout">
+      <div class="box">
+        <small>عزم النتيجة (α·GA − β·GB)</small>
+        <div class="mono" id="torqueOut">0.0</div>
+      </div>
+      <div class="box">
+        <small>المسافتان GA و GB</small>
+        <div class="mono" id="distOut">GA=15.0, GB=15.0</div>
+      </div>
+      <div class="box">
+        <small>الموضع النظري للمرجح G₀</small>
+        <div class="mono" id="theoryOut">10.0 cm</div>
+      </div>
+      <div class="box">
+        <small>المجموع الشعاعي α·GA⃗ + β·GB⃗</small>
+        <div class="mono" id="vecOut">0.0</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const gSlider = document.getElementById("gSlider");
+    const alphaSlider = document.getElementById("alphaSlider");
+    const betaSlider = document.getElementById("betaSlider");
+
+    const gVal = document.getElementById("gVal");
+    const alphaVal = document.getElementById("alphaVal");
+    const betaVal = document.getElementById("betaVal");
+    const statusBadge = document.getElementById("statusBadge");
+    const torqueOut = document.getElementById("torqueOut");
+    const distOut = document.getElementById("distOut");
+    const theoryOut = document.getElementById("theoryOut");
+    const vecOut = document.getElementById("vecOut");
+
+    let showVectors = true;
+    let angle = 0;
+    let angularVel = 0;
+    let isDraggingG = false;
+
+    const L = 30;
+    const marginX = 90;
+    const pivotY = 235;
+
+    function xToCm(px) {
+      const usable = canvas.width - 2 * marginX;
+      return Math.max(0, Math.min(L, ((px - marginX) / usable) * L));
+    }
+
+    function cmToX(cm) {
+      const usable = canvas.width - 2 * marginX;
+      return marginX + (cm / L) * usable;
+    }
+
+    function getState() {
+      const g = parseFloat(gSlider.value);
+      const alpha = parseFloat(alphaSlider.value);
+      const beta = parseFloat(betaSlider.value);
+      const gTheory = (beta * L) / (alpha + beta);
+      const torque = alpha * g - beta * (L - g);
+      const isBalanced = Math.abs(g - gTheory) < 0.25;
+      return { g, alpha, beta, gTheory, torque, isBalanced };
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, label) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const head = 8;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      if (label) {
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText(label, (x1 + x2) / 2 + 6, (y1 + y2) / 2 - 6);
+      }
+      ctx.restore();
+    }
+
+    function stepPhysics(dt) {
+      const { torque, isBalanced } = getState();
+      const targetAngle = isBalanced ? 0 : Math.max(-0.26, Math.min(0.26, -torque * 0.0045));
+      const stiffness = 18;
+      const damping = 5.5;
+      const acc = stiffness * (targetAngle - angle) - damping * angularVel;
+      angularVel += acc * dt;
+      angle += angularVel * dt;
+    }
+
+    function draw() {
+      const { g, alpha, beta, gTheory, torque, isBalanced } = getState();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const baseY = pivotY + 62;
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(marginX, baseY);
+      ctx.lineTo(canvas.width - marginX, baseY);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      for (let cm = 0; cm <= L; cm += 5) {
+        const x = cmToX(cm);
+        ctx.beginPath();
+        ctx.moveTo(x, baseY - 6);
+        ctx.lineTo(x, baseY + 6);
+        ctx.stroke();
+        ctx.fillStyle = "#475569";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`${cm}`, x, baseY + 22);
+      }
+
+      const xTheory = cmToX(gTheory);
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#0f766e";
+      ctx.beginPath();
+      ctx.moveTo(xTheory, pivotY - 70);
+      ctx.lineTo(xTheory, baseY + 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#0f766e";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`G₀=${gTheory.toFixed(1)}`, xTheory, pivotY - 78);
+
+      const xG = cmToX(g);
+      ctx.fillStyle = isBalanced ? "#0f766e" : "#1d4ed8";
+      ctx.beginPath();
+      ctx.moveTo(xG, pivotY);
+      ctx.lineTo(xG - 18, pivotY + 42);
+      ctx.lineTo(xG + 18, pivotY + 42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("G", xG, pivotY + 33);
+
+      ctx.save();
+      ctx.translate(xG, pivotY);
+      ctx.rotate(angle);
+
+      const xALocal = cmToX(0) - xG;
+      const xBLocal = cmToX(L) - xG;
+
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(xALocal, -6, xBLocal - xALocal, 12);
+
+      const rA = 14 + alpha * 2.2;
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(xALocal, -6 - rA, rA, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(`α=${alpha}`, xALocal, -6 - rA + 4);
+      ctx.fillStyle = "#172033";
+      ctx.fillText("A (0)", xALocal, 26);
+
+      const rB = 14 + beta * 2.2;
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(xBLocal, -6 - rB, rB, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(`β=${beta}`, xBLocal, -6 - rB + 4);
+      ctx.fillStyle = "#172033";
+      ctx.fillText("B (30)", xBLocal, 26);
+
+      if (showVectors) {
+        const vecA = alpha * xALocal;
+        const vecB = beta * xBLocal;
+        const sumVec = (vecA + vecB) * 0.08;
+        drawArrow(0, -34, vecA * 0.08, -34, "#dc2626", "α·GA⃗");
+        drawArrow(0, -56, vecB * 0.08, -56, "#2563eb", "β·GB⃗");
+        drawArrow(0, -78, sumVec, -78, isBalanced ? "#0f766e" : "#b45309", "المجموع");
+      }
+
+      ctx.restore();
+
+      gVal.textContent = `${g.toFixed(1)} cm`;
+      alphaVal.textContent = `${alpha}`;
+      betaVal.textContent = `${beta}`;
+
+      statusBadge.textContent = isBalanced
+        ? "متوازن — G هو المرجح"
+        : torque > 0
+          ? "يميل نحو A (حرّك G يساراً)"
+          : "يميل نحو B (حرّك G يميناً)";
+      statusBadge.classList.toggle("balanced", isBalanced);
+
+      const ga = Math.abs(g - 0);
+      const gb = Math.abs(L - g);
+      const vecSumCm = alpha * (0 - g) + beta * (L - g);
+
+      torqueOut.textContent = `${torque.toFixed(1)} (α·GA - β·GB)`;
+      distOut.textContent = `GA=${ga.toFixed(1)}, GB=${gb.toFixed(1)}`;
+      theoryOut.textContent = `${gTheory.toFixed(1)} cm`;
+      vecOut.textContent = `${vecSumCm.toFixed(2)} cm (≈ 0 عند التوازن)`;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const xG = cmToX(parseFloat(gSlider.value));
+      if (Math.abs(px - xG) < 35 && py > pivotY - 40 && py < pivotY + 75) {
+        isDraggingG = true;
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDraggingG) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      gSlider.value = xToCm(px).toFixed(1);
+    });
+
+    window.addEventListener("pointerup", () => {
+      isDraggingG = false;
+    });
+
+    document.getElementById("snapBtn").addEventListener("click", () => {
+      const { gTheory } = getState();
+      gSlider.value = gTheory.toFixed(1);
+    });
+
+    document.getElementById("toggleVectorsBtn").addEventListener("click", () => {
+      showVectors = !showVectors;
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      alphaSlider.value = 2;
+      betaSlider.value = 1;
+      gSlider.value = 15;
+    });
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      stepPhysics(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
+
