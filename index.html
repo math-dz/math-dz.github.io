@@ -448,7 +448,19 @@
                 description: 'قواعد الاحتمالات، المتغير العشوائي، قانون الاحتمال، حساب الأمل الرياضياتي، والتباين والانحراف المعياري.',
                 term: 'الفصل الثالث',
                 highlights: ['بناء شجرة الاحتمالات المتوازنة', 'دستور الاحتمالات الكلية', 'الأمل الرياضياتي والتباين']
+            },
+            {
+                id: 13,
+                level: '2AS',
+                levelName: 'السنة الثانية ثانوي',
+                category: 'activity',
+                title: 'محاكاة توازن المسطرة — مرجح نقطتين',
+                description: 'تطبيق تفاعلي لاستكشاف توازن مرجح نقطتين (A, α) و (B, β) والأشعة.',
+                term: 'الفصل الأول',
+                highlights: ['تغيير المعاملين α و β', 'استكشاف نقطة التوازن G', 'تمثيل الأشعة α·GA⃗ و β·GB⃗'],
+                url: './activity-1.html'
             }
+
         ];
 
         // حالة الفلترة الحالية
@@ -604,14 +616,16 @@
                             ${item.term}
                         </span>
                         <div class="flex items-center gap-2">
-                            <button onclick="openModal(${item.id})" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5">
-                                <i class="fa-solid fa-eye"></i>
-                                معاينة
-                            </button>
-                            <button onclick="simulateDownload('${item.title.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl bg-primary-900 hover:bg-primary-800 dark:bg-accent-600 dark:hover:bg-accent-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
-                                <i class="fa-solid fa-download"></i>
-                                تحميل
-                            </button>
+                            ${item.url
+                                ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid ${item.url.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf' : 'fa-arrow-up-right-from-square'}"></i>
+                                    ${item.buttonText || (item.url.toLowerCase().endsWith('.pdf') ? 'فتح PDF' : 'فتح النشاط')}
+                                   </a>`
+                                : `<button onclick="openModal(${item.id})" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid fa-eye"></i>
+                                    معاينة
+                                   </button>`
+                            }
                         </div>
                     </div>
                 </article>
@@ -624,6 +638,10 @@
             const item = resources.find(r => r.id === id);
             if (!item) return;
 
+            if (item.url) {
+                window.open(item.url, '_blank', 'noopener,noreferrer');
+                return;
+            }
             const meta = categoryMeta[item.category];
             currentModalItemTitle = item.title;
 
