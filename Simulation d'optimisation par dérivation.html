@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الاستمثال: أقصر مستقيم داخل مربع يمس ربع دائرة</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      max-width: 960px;
+      width: 100%;
+    }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: #475569; }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      background: #1e293b;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-size: 15px;
+      max-width: 960px;
+      width: 100%;
+    }
+    canvas {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <button id="playBtn">إيقاف مؤقت</button>
+    <button id="optBtn">الانتقال للقيمة الحدية (θ = 45°)</button>
+    <label>
+      الزاوية θ (بالدرجات):
+      <input id="thetaSlider" type="range" min="12" max="78" step="0.1" value="18" />
+      <span id="thetaLabel">18.0°</span>
+    </label>
+    <label>
+      سرعة الحركة:
+      <input id="speedSlider" type="range" min="2" max="25" step="1" value="7" />
+    </label>
+  </div>
+
+  <div class="readout" id="readout"></div>
+  <canvas id="canvas" width="960" height="480"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const playBtn = document.getElementById("playBtn");
+    const optBtn = document.getElementById("optBtn");
+    const thetaSlider = document.getElementById("thetaSlider");
+    const thetaLabel = document.getElementById("thetaLabel");
+    const speedSlider = document.getElementById("speedSlider");
+    const readout = document.getElementById("readout");
+
+    // دوال الطول والمشتقة لطول ضلع مربع a = 1
+    function L(theta) {
+      return (Math.cos(theta) + Math.sin(theta) - 1) / (Math.sin(theta) * Math.cos(theta));
+    }
+
+    function dL(theta) {
+      const h = 1e-6;
+      return (L(theta + h) - L(theta - h)) / (2 * h);
+    }
+
+    let thetaDeg = parseFloat(thetaSlider.value);
+    let dir = 1;
+    let playing = true;
+    let lastTime = performance.now();
+
+    function drawGeometry(theta) {
+      const padX = 60, padY = 60, size = 340;
+      const ox = padX;
+      const oy = padY + size; // نقطة الأصل (0,0) أسفل اليسار
+
+      ctx.save();
+
+      // 1. رسم المربع (0,0) إلى (a,a)
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(ox, padY, size, size);
+
+      // 2. رسم ربع الدائرة مركزها (0,0) ونصف قطرها a
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ox, oy, size, -Math.PI / 2, 0);
+      ctx.stroke();
+
+      // 3. النقطة P على قوس الدائرة
+      const px = ox + size * Math.cos(theta);
+      const py = oy - size * Math.sin(theta);
+
+      // نصف القطر OP
+      ctx.strokeStyle = "#475569";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 4. تقاطع المماس مع الضلع العلوي (y=1) والضلع الأيمن (x=1)
+      const x1 = (1 - Math.sin(theta)) / Math.cos(theta);
+      const y2 = (1 - Math.cos(theta)) / Math.sin(theta);
+
+      const ax = ox + x1 * size;
+      const ay = padY; // y = 1
+      const bx = ox + size; // x = 1
+      const by = oy - y2 * size;
+
+      const isOptimal = Math.abs(theta - Math.PI / 4) < 0.012;
+
+      // رسم القطعة المستقيمة المحصورة داخل المربع
+      ctx.strokeStyle = isOptimal ? "#22c55e" : "#f59e0b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // نقاط التقاطع ونقطة التماس
+      [
+        { x: ax, y: ay, c: "#fbbf24" },
+        { x: bx, y: by, c: "#fbbf24" },
+        { x: px, y: py, c: "#f43f5e" }
+      ].forEach(pt => {
+        ctx.fillStyle = pt.c;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "14px sans-serif";
+      ctx.fillText("O (مركز الدائرة)", ox - 10, oy + 22);
+      ctx.fillText("P (نقطة التماس)", px + 10, py + 15);
+      ctx.fillText("المربع (a = 1)", ox + size / 2 - 35, padY - 12);
+
+      ctx.restore();
+    }
+
+    function drawGraph(currentTheta) {
+      const gx = 480, gy = 55, gw = 430, gh = 350;
+      const tMin = (10 * Math.PI) / 180;
+      const tMax = (80 * Math.PI) / 180;
+      const yMin = -2.5, yMax = 3.0;
+
+      const toX = (t) => gx + ((t - tMin) / (tMax - tMin)) * gw;
+      const toY = (v) => gy + gh - ((v - yMin) / (yMax - yMin)) * gh;
+
+      ctx.save();
+      // إطار الرسم البياني
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(gx, gy, gw, gh);
+
+      // محور الصفر للمشتقة L'(θ) = 0
+      const zeroY = toY(0);
+      ctx.strokeStyle = "#64748b";
+      ctx.beginPath();
+      ctx.moveTo(gx, zeroY);
+      ctx.lineTo(gx + gw, zeroY);
+      ctx.stroke();
+
+      // خط رأسي عند القيمة المثلى θ = 45°
+      const optX = toX(Math.PI / 4);
+      ctx.strokeStyle = "#22c55e";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(optX, gy);
+      ctx.lineTo(optX, gy + gh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // رسم دالة الطول L(θ)
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const t = tMin + ((tMax - tMin) * i) / 200;
+        const val = Math.min(yMax, L(t));
+        const px = toX(t), py = toY(val);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // رسم دالة المشتقة L'(θ)
+      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const t = tMin + ((tMax - tMin) * i) / 200;
+        const val = Math.max(yMin, Math.min(yMax, dL(t)));
+        const px = toX(t), py = toY(val);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // رسم المماس على منحنى L(θ) عند الزاوية الحالية
+      const curVal = L(currentTheta);
+      const slope = dL(currentTheta);
+      const dt = 0.14;
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(toX(currentTheta - dt), toY(curVal - slope * dt));
+      ctx.lineTo(toX(currentTheta + dt), toY(curVal + slope * dt));
+      ctx.stroke();
+
+      // النقاط الحالية على المنحنيين
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath();
+      ctx.arc(toX(currentTheta), toY(curVal), 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#a78bfa";
+      ctx.beginPath();
+      ctx.arc(toX(currentTheta), toY(Math.max(yMin, Math.min(yMax, slope))), 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "13px sans-serif";
+      ctx.fillText("L(θ): طول المستقيم (أخضر)", gx + 12, gy + 22);
+      ctx.fillText("L'(θ): المشتقة (بنفسجي)", gx + 12, gy + 42);
+      ctx.fillText("θ = 45° (L'=0)", optX - 35, gy + gh + 20);
+
+      ctx.restore();
+    }
+
+    function render() {
+      const theta = (thetaDeg * Math.PI) / 180;
+      const len = L(theta);
+      const deriv = dL(theta);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGeometry(theta);
+      drawGraph(theta);
+
+      let stateText = "يتناقص الطول (L'(θ) < 0)";
+      if (Math.abs(deriv) < 0.03) stateText = "★ قيمة حدية صغرى! L'(θ) = 0";
+      else if (deriv > 0) stateText = "يتزايد الطول (L'(θ) > 0)";
+
+      readout.innerHTML = `
+        <div><strong>الزاوية θ:</strong> ${thetaDeg.toFixed(1)}°</div>
+        <div><strong>طول المستقيم L(θ):</strong> <span style="color:#34d399">${len.toFixed(4)}a</span></div>
+        <div><strong>المشتقة L'(θ):</strong> <span style="color:#a78bfa">${deriv.toFixed(4)}</span></div>
+        <div><strong>الحالة:</strong> <span style="color:#fbbf24">${stateText}</span></div>
+      `;
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (playing) {
+        const speed = parseFloat(speedSlider.value);
+        thetaDeg += dir * speed * dt;
+        if (thetaDeg >= 78) { thetaDeg = 78; dir = -1; }
+        if (thetaDeg <= 12) { thetaDeg = 12; dir = 1; }
+        thetaSlider.value = thetaDeg.toFixed(1);
+        thetaLabel.textContent = `${thetaDeg.toFixed(1)}°`;
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    playBtn.addEventListener("click", () => {
+      playing = !playing;
+      playBtn.textContent = playing ? "إيقاف مؤقت" : "تشغيل";
+    });
+
+    optBtn.addEventListener("click", () => {
+      playing = false;
+      playBtn.textContent = "تشغيل";
+      thetaDeg = 45.0;
+      thetaSlider.value = "45.0";
+      thetaLabel.textContent = "45.0°";
+      render();
+    });
+
+    thetaSlider.addEventListener("input", () => {
+      playing = false;
+      playBtn.textContent = "تشغيل";
+      thetaDeg = parseFloat(thetaSlider.value);
+      thetaLabel.textContent = `${thetaDeg.toFixed(1)}°`;
+      render();
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
