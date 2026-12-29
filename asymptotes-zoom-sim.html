@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة المستقيمات المقاربة مع Zoom</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #1e293b;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    button, select {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover, select:hover { background: #475569; }
+    .info-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .canvas-box {
+      position: relative;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: grab;
+      border-radius: 8px;
+    }
+    canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="group">
+        <select id="funcSelect">
+          <option value="vertical_horiz">مقارب عمودي + أفقي: f(x) = (2x + 1)/(x - 1)</option>
+          <option value="oblique">مقارب عمودي + مائل: f(x) = (x² + 1)/(x - 1)</option>
+          <option value="two_vert">مقاربان عموديان + أفقي: f(x) = x / (x² - 4)</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <button id="zoomInBtn">تكبير (+)</button>
+        <button id="zoomOutBtn">تصغير (-)</button>
+        <button id="resetViewBtn">إعادة ضبط العرض</button>
+        <span id="zoomBadge" style="font-size:13px; color:#fbbf24;">Zoom: 1.00x</span>
+      </div>
+    </div>
+
+    <div class="info-bar" id="infoBar"></div>
+
+    <div class="canvas-box">
+      <canvas id="canvas" width="920" height="460"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const funcSelect = document.getElementById("funcSelect");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+    const zoomBadge = document.getElementById("zoomBadge");
+    const infoBar = document.getElementById("infoBar");
+
+    const functionsData = {
+      vertical_horiz: {
+        f: (x) => Math.abs(x - 1) < 1e-6 ? NaN : (2 * x + 1) / (x - 1),
+        verticals: [1],
+        horizontal: 2,
+        oblique: null,
+        notes: "مقارب عمودي عند x = 1، ومقارب أفقي عند y = 2 لأن lim_{x→±∞} f(x) = 2."
+      },
+      oblique: {
+        f: (x) => Math.abs(x - 1) < 1e-6 ? NaN : (x * x + 1) / (x - 1),
+        verticals: [1],
+        horizontal: null,
+        oblique: { a: 1, b: 1, label: "y = x + 1" },
+        notes: "بقسمة البسط على المقام: f(x) = (x + 1) + 2/(x - 1). المستقيم y = x + 1 مقارب مائل."
+      },
+      two_vert: {
+        f: (x) => Math.abs(x * x - 4) < 1e-6 ? NaN : x / (x * x - 4),
+        verticals: [-2, 2],
+        horizontal: 0,
+        oblique: null,
+        notes: "مقاربان عموديان عند x = -2 و x = 2، ومقارب أفقي هو محور الفواصل y = 0."
+      }
+    };
+
+    // مركز العرض ونطاق المحاور
+    let centerX = 0;
+    let centerY = 0;
+    let halfWidth = 8; // يمثل نصف عرض المجال الأفقي
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let hoverX = 3.0;
+
+    function getBounds() {
+      const aspect = canvas.height / canvas.width;
+      const halfHeight = halfWidth * aspect;
+      return {
+        xMin: centerX - halfWidth,
+        xMax: centerX + halfWidth,
+        yMin: centerY - halfHeight,
+        yMax: centerY + halfHeight
+      };
+    }
+
+    function toCanvas(x, y, b) {
+      return {
+        cx: ((x - b.xMin) / (b.xMax - b.xMin)) * canvas.width,
+        cy: canvas.height - ((y - b.yMin) / (b.yMax - b.yMin)) * canvas.height
+      };
+    }
+
+    function toWorld(cx, cy, b) {
+      return {
+        x: b.xMin + (cx / canvas.width) * (b.xMax - b.xMin),
+        y: b.yMax - (cy / canvas.height) * (b.yMax - b.yMin)
+      };
+    }
+
+    function applyZoom(factor) {
+      halfWidth = Math.max(0.35, Math.min(40, halfWidth * factor));
+      const zoomScale = 8 / halfWidth;
+      zoomBadge.textContent = `Zoom: ${zoomScale.toFixed(2)}x`;
+      render();
+    }
+
+    function drawGridAndAxes(b) {
+      const step = halfWidth <= 1.5 ? 0.25 : halfWidth <= 4 ? 0.5 : halfWidth <= 15 ? 2 : 5;
+      const startX = Math.floor(b.xMin / step) * step;
+      const startY = Math.floor(b.yMin / step) * step;
+
+      ctx.save();
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+
+      for (let gx = startX; gx <= b.xMax; gx += step) {
+        const { cx } = toCanvas(gx, 0, b);
+        ctx.beginPath();
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, canvas.height);
+        ctx.stroke();
+      }
+      for (let gy = startY; gy <= b.yMax; gy += step) {
+        const { cy } = toCanvas(0, gy, b);
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(canvas.width, cy);
+        ctx.stroke();
+      }
+
+      // المحاور الرئيسية
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      const origin = toCanvas(0, 0, b);
+      ctx.beginPath();
+      ctx.moveTo(0, origin.cy);
+      ctx.lineTo(canvas.width, origin.cy);
+      ctx.moveTo(origin.cx, 0);
+      ctx.lineTo(origin.cx, canvas.height);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAsymptotes(model, b) {
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2;
+
+      // المقاربات العمودية
+      ctx.strokeStyle = "#f43f5e";
+      model.verticals.forEach((vx) => {
+        const { cx } = toCanvas(vx, 0, b);
+        ctx.beginPath();
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, canvas.height);
+        ctx.stroke();
+      });
+
+      // المقارب الأفقي
+      if (model.horizontal !== null) {
+        ctx.strokeStyle = "#a78bfa";
+        const { cy } = toCanvas(0, model.horizontal, b);
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(canvas.width, cy);
+        ctx.stroke();
+      }
+
+      // المقارب المائل
+      if (model.oblique) {
+        ctx.strokeStyle = "#fbbf24";
+        const p1 = toCanvas(b.xMin, model.oblique.a * b.xMin + model.oblique.b, b);
+        const p2 = toCanvas(b.xMax, model.oblique.a * b.xMax + model.oblique.b, b);
+        ctx.beginPath();
+        ctx.moveTo(p1.cx, p1.cy);
+        ctx.lineTo(p2.cx, p2.cy);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawCurve(model, b) {
+      ctx.save();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+
+      const samples = 800;
+      let started = false;
+      let prevY = null;
+
+      for (let i = 0; i <= samples; i++) {
+        const x = b.xMin + ((b.xMax - b.xMin) * i) / samples;
+        const nearVertical = model.verticals.some((vx) => Math.abs(x - vx) < (b.xMax - b.xMin) / samples * 1.5);
+        const y = nearVertical ? NaN : model.f(x);
+
+        if (!Number.isFinite(y) || y < b.yMin - 50 || y > b.yMax + 50 ||
+            (prevY !== null && Math.abs(y - prevY) > (b.yMax - b.yMin) * 0.6)) {
+          started = false;
+          prevY = Number.isFinite(y) ? y : null;
+          continue;
+        }
+
+        const { cx, cy } = toCanvas(x, y, b);
+        if (!started) {
+          ctx.moveTo(cx, cy);
+          started = true;
+        } else {
+          ctx.lineTo(cx, cy);
+        }
+        prevY = y;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render() {
+      const model = functionsData[funcSelect.value];
+      const b = getBounds();
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGridAndAxes(b);
+      drawAsymptotes(model, b);
+      drawCurve(model, b);
+
+      // حساب الفرق عند موضع المؤشر أو النقطة المحددة
+      const yCur = model.f(hoverX);
+      let asymY = null;
+      let asymName = "المقارب";
+      if (model.oblique) {
+        asymY = model.oblique.a * hoverX + model.oblique.b;
+        asymName = model.oblique.label;
+      } else if (model.horizontal !== null) {
+        asymY = model.horizontal;
+        asymName = `y = ${model.horizontal}`;
+      }
+
+      const diffText = (Number.isFinite(yCur) && asymY !== null)
+        ? Math.abs(yCur - asymY).toFixed(4)
+        : "غير متاح قرب المقارب العمودي";
+
+      infoBar.innerHTML = `
+        <div class="card">
+          <strong>المقاربات:</strong><br/>
+          <span style="color:#f43f5e">عمودي: ${model.verticals.map(v => "x = " + v).join(" ، ")}</span>
+          ${model.horizontal !== null ? `<br/><span style="color:#a78bfa">أفقي: y = ${model.horizontal}</span>` : ""}
+          ${model.oblique ? `<br/><span style="color:#fbbf24">مائل: ${model.oblique.label}</span>` : ""}
+        </div>
+        <div class="card">
+          <strong>عند x = ${hoverX.toFixed(2)}:</strong><br/>
+          قيمة الدالة: <span style="color:#34d399">${Number.isFinite(yCur) ? yCur.toFixed(3) : "∞ / غير معرّفة"}</span><br/>
+          الفرق عن (${asymName}): <strong>${diffText}</strong>
+        </div>
+        <div class="card">
+          <strong>ملاحظة:</strong><br/>
+          ${model.notes} (اسحب للتحريك أو استخدم عجلة الماوس للتكبير).
+        </div>
+      `;
+    }
+
+    zoomInBtn.addEventListener("click", () => applyZoom(0.7));
+    zoomOutBtn.addEventListener("click", () => applyZoom(1.4));
+    resetViewBtn.addEventListener("click", () => {
+      centerX = 0;
+      centerY = 0;
+      halfWidth = 8;
+      zoomBadge.textContent = "Zoom: 1.00x";
+      render();
+    });
+
+    funcSelect.addEventListener("change", () => {
+      centerX = 0;
+      centerY = 0;
+      halfWidth = 8;
+      zoomBadge.textContent = "Zoom: 1.00x";
+      render();
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const b = getBounds();
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const worldPt = toWorld(cx, cy, b);
+
+      const factor = e.deltaY < 0 ? 0.82 : 1.22;
+      const oldHalfW = halfWidth;
+      halfWidth = Math.max(0.35, Math.min(40, halfWidth * factor));
+      const ratio = halfWidth / oldHalfW;
+
+      centerX = worldPt.x - (worldPt.x - centerX) * ratio;
+      centerY = worldPt.y - (worldPt.y - centerY) * ratio;
+
+      zoomBadge.textContent = `Zoom: ${(8 / halfWidth).toFixed(2)}x`;
+      render();
+    }, { passive: false });
+
+    canvas.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      dragStart = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const b = getBounds();
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const pt = toWorld(cx, cy, b);
+      hoverX = pt.x;
+
+      if (isDragging) {
+        const dxWorld = ((e.clientX - dragStart.x) / rect.width) * (b.xMax - b.xMin);
+        const dyWorld = ((e.clientY - dragStart.y) / rect.height) * (b.yMax - b.yMin);
+        centerX -= dxWorld;
+        centerY += dyWorld;
+        dragStart = { x: e.clientX, y: e.clientY };
+      }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
