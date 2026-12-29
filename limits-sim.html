@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة تفاعلية لفهم النهايات</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      max-width: 940px;
+      width: 100%;
+    }
+    button, select {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover, select:hover { background: #475569; }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      max-width: 940px;
+      width: 100%;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    canvas {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button id="playBtn">إيقاف مؤقت</button>
+    <button id="restartBtn">إعادة الاقتراب</button>
+    <label>
+      اختر الحالة:
+      <select id="caseSelect">
+        <option value="hole">1. نهاية موجودة عند ثقب: (x² - 4)/(x - 2) عند x → 2</option>
+        <option value="jump">2. نهاية غير موجودة (قفزة): |x - 1|/(x - 1) عند x → 1</option>
+        <option value="asymptote">3. نهاية لانهائية (مقارب عمودي): 1/(x - 1) عند x → 1</option>
+        <option value="infinity">4. نهاية عند +∞: (2x + 1)/x عند x → +∞</option>
+      </select>
+    </label>
+    <label>
+      المسافة δ عن النقطة:
+      <input id="deltaSlider" type="range" min="0.005" max="2.0" step="0.005" value="1.6" />
+      <span id="deltaVal">1.600</span>
+    </label>
+  </div>
+
+  <div class="dashboard" id="dashboard"></div>
+  <canvas id="canvas" width="940" height="470"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const playBtn = document.getElementById("playBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const caseSelect = document.getElementById("caseSelect");
+    const deltaSlider = document.getElementById("deltaSlider");
+    const deltaVal = document.getElementById("deltaVal");
+    const dashboard = document.getElementById("dashboard");
+
+    const cases = {
+      hole: {
+        a: 2,
+        xMin: -1, xMax: 5,
+        yMin: -1, yMax: 7,
+        f: (x) => Math.abs(x - 2) < 1e-6 ? NaN : (x * x - 4) / (x - 2),
+        holePoint: { x: 2, y: 4 },
+        summary: "الدالة غير معرّفة عند x = 2 (يوجد ثقب عند (2, 4))، لكن الاقتراب من اليسار واليمين يعطي نفس القيمة L = 4."
+      },
+      jump: {
+        a: 1,
+        xMin: -2, xMax: 4,
+        yMin: -2.5, yMax: 2.5,
+        f: (x) => Math.abs(x - 1) < 1e-6 ? NaN : Math.abs(x - 1) / (x - 1),
+        jumpPoints: [{ x: 1, y: -1 }, { x: 1, y: 1 }],
+        summary: "من اليسار تقترب الدالة من -1 ومن اليمين تقترب من +1. بما أن النهايتين مختلفتان، النهاية عند x = 1 غير موجودة."
+      },
+      asymptote: {
+        a: 1,
+        xMin: -2, xMax: 4,
+        yMin: -8, yMax: 8,
+        f: (x) => Math.abs(x - 1) < 1e-5 ? NaN : 1 / (x - 1),
+        verticalAsymptote: 1,
+        summary: "كلما صغرت المسافة δ نحو الصفر، تنفجر قيم الدالة نحو -∞ من اليسار ونحو +∞ من اليمين."
+      },
+      infinity: {
+        isInfinityMode: true,
+        xMin: 0.5, xMax: 25,
+        yMin: 0, yMax: 4.5,
+        f: (x) => (2 * x + 1) / x,
+        horizontalAsymptote: 2,
+        summary: "عندما يكبر x نحو +∞، يؤول الكسر 1/x إلى الصفر، فتقترب الدالة من المستقيم المقارب الأفقي y = 2."
+      }
+    };
+
+    let delta = parseFloat(deltaSlider.value);
+    let infX = 1.0;
+    let playing = true;
+    let lastTime = performance.now();
+
+    function drawAxes(cfg) {
+      const toCX = (x) => ((x - cfg.xMin) / (cfg.xMax - cfg.xMin)) * canvas.width;
+      const toCY = (y) => canvas.height - ((y - cfg.yMin) / (cfg.yMax - cfg.yMin)) * canvas.height;
+
+      ctx.save();
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let gx = Math.ceil(cfg.xMin); gx <= Math.floor(cfg.xMax); gx++) {
+        ctx.beginPath();
+        ctx.moveTo(toCX(gx), 0);
+        ctx.lineTo(toCX(gx), canvas.height);
+        ctx.stroke();
+      }
+      for (let gy = Math.ceil(cfg.yMin); gy <= Math.floor(cfg.yMax); gy++) {
+        ctx.beginPath();
+        ctx.moveTo(0, toCY(gy));
+        ctx.lineTo(canvas.width, toCY(gy));
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      if (cfg.yMin <= 0 && cfg.yMax >= 0) {
+        ctx.beginPath();
+        ctx.moveTo(0, toCY(0));
+        ctx.lineTo(canvas.width, toCY(0));
+        ctx.stroke();
+      }
+      if (cfg.xMin <= 0 && cfg.xMax >= 0) {
+        ctx.beginPath();
+        ctx.moveTo(toCX(0), 0);
+        ctx.lineTo(toCX(0), canvas.height);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      const cfg = cases[caseSelect.value];
+      const toCX = (x) => ((x - cfg.xMin) / (cfg.xMax - cfg.xMin)) * canvas.width;
+      const toCY = (y) => canvas.height - ((y - cfg.yMin) / (cfg.yMax - cfg.yMin)) * canvas.height;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawAxes(cfg);
+
+      // المقاربات
+      if (cfg.verticalAsymptote !== undefined) {
+        ctx.save();
+        ctx.strokeStyle = "#f43f5e";
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(toCX(cfg.verticalAsymptote), 0);
+        ctx.lineTo(toCX(cfg.verticalAsymptote), canvas.height);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (cfg.horizontalAsymptote !== undefined) {
+        ctx.save();
+        ctx.strokeStyle = "#a78bfa";
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, toCY(cfg.horizontalAsymptote));
+        ctx.lineTo(canvas.width, toCY(cfg.horizontalAsymptote));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // رسم منحنى الدالة
+      ctx.save();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      let started = false;
+      const steps = 700;
+      for (let i = 0; i <= steps; i++) {
+        const x = cfg.xMin + ((cfg.xMax - cfg.xMin) * i) / steps;
+        const y = cfg.f(x);
+        if (!Number.isFinite(y) || y < cfg.yMin - 5 || y > cfg.yMax + 5) {
+          started = false;
+          continue;
+        }
+        const cx = toCX(x), cy = toCY(y);
+        if (!started) { ctx.moveTo(cx, cy); started = true; }
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // رسم الثقوب المفتوحة عند النقطة المستثناة
+      if (cfg.holePoint) {
+        ctx.save();
+        ctx.fillStyle = "#020617";
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(toCX(cfg.holePoint.x), toCY(cfg.holePoint.y), 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (cfg.jumpPoints) {
+        cfg.jumpPoints.forEach(pt => {
+          ctx.save();
+          ctx.fillStyle = "#020617";
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(toCX(pt.x), toCY(pt.y), 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      if (cfg.isInfinityMode) {
+        const yVal = cfg.f(infX);
+        const cx = toCX(infX), cy = toCY(yVal);
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        dashboard.innerHTML = `
+          <div class="card"><strong>قيمة x الحالية:</strong> ${infX.toFixed(2)} → +∞</div>
+          <div class="card"><strong>قيمة f(x):</strong> <span style="color:#fbbf24">${yVal.toFixed(4)}</span> (تقترب من 2)</div>
+          <div class="card">${cfg.summary}</div>
+        `;
+      } else {
+        const xLeft = cfg.a - delta;
+        const xRight = cfg.a + delta;
+        const yLeft = cfg.f(xLeft);
+        const yRight = cfg.f(xRight);
+
+        // خط عمودي عند النقطة المستهدفة a
+        ctx.save();
+        ctx.strokeStyle = "#475569";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toCX(cfg.a), 0);
+        ctx.lineTo(toCX(cfg.a), canvas.height);
+        ctx.stroke();
+        ctx.restore();
+
+        // نقطة الاقتراب من اليسار (أزرق)
+        if (Number.isFinite(yLeft) && yLeft >= cfg.yMin && yLeft <= cfg.yMax) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(toCX(xLeft), toCY(yLeft), 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // نقطة الاقتراب من اليمين (برتقالي)
+        if (Number.isFinite(yRight) && yRight >= cfg.yMin && yRight <= cfg.yMax) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(toCX(xRight), toCY(yRight), 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        dashboard.innerHTML = `
+          <div class="card" style="border-color:#38bdf8">
+            <strong style="color:#38bdf8">الاقتراب من اليسار (x → ${cfg.a}⁻):</strong><br/>
+            x = ${xLeft.toFixed(3)} ⟹ f(x) = <strong>${yLeft.toFixed(3)}</strong>
+          </div>
+          <div class="card" style="border-color:#f59e0b">
+            <strong style="color:#f59e0b">الاقتراب من اليمين (x → ${cfg.a}⁺):</strong><br/>
+            x = ${xRight.toFixed(3)} ⟹ f(x) = <strong>${yRight.toFixed(3)}</strong>
+          </div>
+          <div class="card">${cfg.summary}</div>
+        `;
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (playing) {
+        const cfg = cases[caseSelect.value];
+        if (cfg.isInfinityMode) {
+          infX += 2.2 * dt;
+          if (infX > 24.5) infX = 1.0;
+        } else {
+          // تقليص المسافة δ تدريجياً وببطء نحو الصفر
+          delta = Math.max(0.005, delta * Math.pow(0.45, dt));
+          if (delta <= 0.006) delta = 1.6;
+          deltaSlider.value = delta.toFixed(3);
+          deltaVal.textContent = delta.toFixed(3);
+        }
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    playBtn.addEventListener("click", () => {
+      playing = !playing;
+      playBtn.textContent = playing ? "إيقاف مؤقت" : "تشغيل";
+    });
+
+    restartBtn.addEventListener("click", () => {
+      delta = 1.6;
+      infX = 1.0;
+      deltaSlider.value = "1.600";
+      deltaVal.textContent = "1.600";
+      playing = true;
+      playBtn.textContent = "إيقاف مؤقت";
+      render();
+    });
+
+    deltaSlider.addEventListener("input", () => {
+      playing = false;
+      playBtn.textContent = "تشغيل";
+      delta = parseFloat(deltaSlider.value);
+      deltaVal.textContent = delta.toFixed(3);
+      render();
+    });
+
+    caseSelect.addEventListener("change", () => {
+      delta = 1.6;
+      infX = 1.0;
+      deltaSlider.value = "1.600";
+      deltaVal.textContent = "1.600";
+      render();
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
