@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الأشعة والحساب الشعاعي - 1 ثانوي</title>
+    <!-- تحميل مكتبة Tailwind CSS للتصميم المتجاوب والحديث -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo و Tajawal للغة العربية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            user-select: none;
+        }
+        canvas {
+            touch-action: none; /* منع التمرير أثناء سحب النقاط على الهواتف */
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .math-vec {
+            display: inline-block;
+            position: relative;
+            font-weight: 700;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+        .math-vec::after {
+            content: "→";
+            position: absolute;
+            top: -0.65em;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 0.85em;
+            line-height: 1;
+        }
+        .math-expr {
+            direction: ltr;
+            unicode-bidi: isolate;
+            display: inline-block;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- الرأس (Header) -->
+    <header class="bg-gradient-to-l from-indigo-900 via-blue-800 to-blue-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                    <i class="fa-solid fa-compass-drafting text-2xl text-amber-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold tracking-wide">مخبر الأشعة والحساب الشعاعي</h1>
+                    <p class="text-blue-200 text-xs md:text-sm">السنة الأولى ثانوي جذع مشترك علوم وتكنولوجيا • محاكاة تفاعلية للمذكرة رقم 21</p>
+                </div>
+            </div>
+            
+            <!-- أزرار التنقل بين المحاور -->
+            <nav class="flex flex-wrap justify-center gap-2 bg-blue-950/40 p-1.5 rounded-xl border border-blue-400/20">
+                <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all bg-amber-400 text-slate-900 shadow">
+                    <i class="fa-solid fa-equals ml-1"></i> 1. مفهوم وتساوي شعاعين
+                </button>
+                <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-white hover:bg-white/10">
+                    <i class="fa-solid fa-plus-minus ml-1"></i> 2. مجموع وفرق شعاعين
+                </button>
+                <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-white hover:bg-white/10">
+                    <i class="fa-solid fa-pen-ruler ml-1"></i> 3. تطبيق تفاعلي (إنشاء نقطة)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- القسم الأول: مفهوم الشعاع وتساوي شعاعين -->
+        <!-- ===================================================================== -->
+        <section id="tab1" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- لوحة التحكم والنتائج اللحظية -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between border-b pb-3 mb-4">
+                        <h2 class="text-lg font-extrabold text-blue-900 flex items-center gap-2">
+                            <span class="w-2.5 h-6 bg-amber-400 rounded-full inline-block"></span>
+                            خصائص الشعاعين <span class="math-vec text-blue-600">AB</span> و <span class="math-vec text-emerald-600">CD</span>
+                        </h2>
+                        <button onclick="resetTab1()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold transition">
+                            <i class="fa-solid fa-rotate-right ml-1"></i> إعادة ضبط
+                        </button>
+                    </div>
+
+                    <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                        اسحب النقاط <b>A, B, C, D</b> على المعلم لملاحظة متى يتساوى الشعاعان <span class="math-vec text-blue-600">AB</span> و <span class="math-vec text-emerald-600">CD</span>.
+                    </p>
+
+                    <!-- بطاقة حالة التساوي -->
+                    <div id="eq-status-card" class="p-4 rounded-xl border-2 mb-4 transition-all bg-slate-50 border-slate-300">
+                        <div class="flex items-center gap-3">
+                            <div id="eq-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg bg-slate-400">
+                                <i class="fa-solid fa-not-equal"></i>
+                            </div>
+                            <div>
+                                <h3 id="eq-title" class="font-bold text-base text-slate-800">الشعاعان غير متساويين</h3>
+                                <p id="eq-subtitle" class="text-xs text-slate-500">يجب أن يتحقق تساوي المنحى، الاتجاه، والطويلة معاً.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- جدول المقارنة التفاعلي (مشابه لنشاط 01 صفحة 252) -->
+                    <div class="overflow-hidden rounded-xl border border-slate-200 mb-4">
+                        <table class="w-full text-sm text-right">
+                            <thead class="bg-slate-100 text-slate-700 font-bold">
+                                <tr>
+                                    <th class="p-2.5">المعيار</th>
+                                    <th class="p-2.5 text-center">الحالة</th>
+                                    <th class="p-2.5 text-left">التفاصيل الحسابية</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <tr>
+                                    <td class="p-2.5 font-semibold">نفس المنحى (التوازي)</td>
+                                    <td id="cond-dir" class="p-2.5 text-center font-bold text-rose-600"><i class="fa-solid fa-xmark"></i></td>
+                                    <td id="val-dir" class="p-2.5 text-xs text-slate-500 text-left math-expr">(AB) ∦ (CD)</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-2.5 font-semibold">نفس الاتجاه</td>
+                                    <td id="cond-sense" class="p-2.5 text-center font-bold text-rose-600"><i class="fa-solid fa-xmark"></i></td>
+                                    <td id="val-sense" class="p-2.5 text-xs text-slate-500 text-left">غير منطبقين</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-2.5 font-semibold">نفس الطويلة (الطول)</td>
+                                    <td id="cond-mag" class="p-2.5 text-center font-bold text-rose-600"><i class="fa-solid fa-xmark"></i></td>
+                                    <td id="val-mag" class="p-2.5 text-xs text-slate-600 text-left math-expr">AB = 0 , CD = 0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- أزرار حالات سريعة -->
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button onclick="setEqualVectors()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-lg transition shadow-sm">
+                            <i class="fa-solid fa-check-double ml-1"></i> اجعل الشعاعين متساويين
+                        </button>
+                        <button onclick="setOppositeVectorsTab1()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold py-2 px-3 rounded-lg transition shadow-sm">
+                            <i class="fa-solid fa-arrows-left-right ml-1"></i> اتجاهان متعاكسان
+                        </button>
+                    </div>
+
+                    <!-- نتيجة المذكرة حول المنتصف -->
+                    <div class="bg-amber-50/80 border-r-4 border-amber-500 p-3.5 rounded-lg text-xs leading-relaxed">
+                        <span class="bg-blue-900 text-white px-2 py-0.5 rounded font-bold ml-1">نتيجة المذكرة</span>
+                        <span class="math-vec">AB</span> = <span class="math-vec">CD</span> معناه القطعتان <span class="math-expr">[AD]</span> و <span class="math-expr">[BC]</span> لهما نفس المنتصف.
+                        <div class="mt-2 pt-2 border-t border-amber-200/70 flex justify-between font-bold text-slate-700">
+                            <span>منتصف [AD]: <span id="mid-ad" class="text-rose-600 math-expr">(0, 0)</span></span>
+                            <span>منتصف [BC]: <span id="mid-bc" class="text-purple-600 math-expr">(0, 0)</span></span>
+                        </div>
+                        <label class="mt-2 flex items-center gap-2 cursor-pointer text-slate-700 font-semibold">
+                            <input type="checkbox" id="toggle-diagonals" checked onchange="drawTab1()" class="rounded text-blue-600 focus:ring-blue-500">
+                            إظهار قطري الرباعي [AD] و [BC] ومنتصفيهما
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة الرسم 1 -->
+            <div class="lg:col-span-7 bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                <div class="flex justify-between items-center px-2 pb-2 text-xs text-slate-500">
+                    <span><i class="fa-solid fa-hand-pointer text-blue-600 ml-1"></i> اسحب رؤوس أو بدايات الأشعة (تنجذب للشبكة تلقائياً)</span>
+                    <span id="coords-tab1" class="font-mono bg-slate-100 px-2 py-0.5 rounded">A(1,2) B(4,4)</span>
+                </div>
+                <div class="relative w-full h-[430px] md:h-[490px] bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+                    <canvas id="canvas1" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- القسم الثاني: مجموع وفرق شعاعين (علاقة شال ومتوازي الأضلاع) -->
+        <!-- ===================================================================== -->
+        <section id="tab2" class="tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-extrabold text-blue-900 border-b pb-3 mb-4 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-rose-500 rounded-full inline-block"></span>
+                        العمليات على الأشعة (الجمع والطرح)
+                    </h2>
+
+                    <!-- اختيار العملية -->
+                    <label class="block text-xs font-bold text-slate-500 mb-2">اختر القاعدة الهندسية للمحاكاة:</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+                        <button onclick="setOpMode('chasles')" id="mode-chasles" class="op-btn p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-bold text-xs text-center transition">
+                            علاقة شال<br><span class="math-expr text-[11px] font-normal">AB + BC = AC</span>
+                        </button>
+                        <button onclick="setOpMode('parallelogram')" id="mode-parallelogram" class="op-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs text-center transition">
+                            متوازي الأضلاع<br><span class="math-expr text-[11px] font-normal">AB + AC = AD</span>
+                        </button>
+                        <button onclick="setOpMode('diff')" id="mode-diff" class="op-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs text-center transition">
+                            فرق شعاعين<br><span class="math-expr text-[11px] font-normal">u - v = u + (-v)</span>
+                        </button>
+                    </div>
+
+                    <!-- شرح القاعدة المختارة -->
+                    <div id="op-explanation" class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 mb-4 text-sm leading-relaxed text-slate-700">
+                        <!-- يتغير ديناميكياً -->
+                    </div>
+
+                    <!-- القيم الحسابية اللحظية -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs font-semibold">
+                        <div class="flex justify-between items-center">
+                            <span class="text-blue-700">مركبتا الشعاع الأول <span id="lbl-v1" class="math-vec">u</span>:</span>
+                            <span id="val-v1" class="math-expr bg-white px-2.5 py-1 rounded border">(3, 1)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-emerald-700">مركبتا الشعاع الثاني <span id="lbl-v2" class="math-vec">v</span>:</span>
+                            <span id="val-v2" class="math-expr bg-white px-2.5 py-1 rounded border">(1, -3)</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+                            <span class="text-rose-700 font-bold">الشعاع المحصلة <span id="lbl-vres" class="math-vec">w</span>:</span>
+                            <span id="val-vres" class="math-expr bg-rose-600 text-white px-2.5 py-1 rounded font-bold">(4, -2)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة الرسم 2 -->
+            <div class="lg:col-span-7 bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                <div class="flex justify-between items-center px-2 pb-2 text-xs text-slate-500">
+                    <span><i class="fa-solid fa-up-down-left-right text-rose-500 ml-1"></i> حرّك النقاط لمشاهدة تغير الشعاع المحصلة (بالأحمر)</span>
+                    <button onclick="resetTab2()" class="text-blue-600 hover:underline font-bold">إعادة ضبط النقاط</button>
+                </div>
+                <div class="relative w-full h-[430px] md:h-[490px] bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+                    <canvas id="canvas2" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- القسم الثالث: التطبيق التفاعلي (تطبيق المذكرة الأخير) -->
+        <!-- ===================================================================== -->
+        <section id="tab3" class="tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between border-b pb-3 mb-3">
+                        <span class="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-pen ml-1"></i> تطبيق تفاعلي (من المذكرة)
+                        </span>
+                        <button onclick="newExerciseTab3()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-shuffle ml-1"></i> تمرين جديد (تغيير A, B, C)
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm leading-relaxed mb-4">
+                        لتكن <span class="math-expr font-bold">A, B, C</span> ثلاث نقط من المستوي ليست على استقامة واحدة، وليكن <span class="math-vec text-rose-600">V</span> شعاعاً معطى بالعبارة:
+                        <div class="my-2 text-center bg-white py-2 rounded-lg border border-slate-200 font-bold text-base text-slate-900 math-expr">
+                            <span class="math-vec">V</span> = <span class="math-vec">MA</span> - 2<span class="math-vec">MB</span> + <span class="math-vec">MC</span>
+                        </div>
+                        حيث <span class="math-expr font-bold">M</span> نقطة كيفية من المستوي.
+                    </div>
+
+                    <!-- السؤال 1 -->
+                    <div class="mb-4 border border-slate-200 rounded-xl p-3.5">
+                        <h3 class="font-bold text-sm text-blue-900 mb-2">1) إثبات أن <span class="math-vec">V</span> شعاع ثابت (مستقل عن M):</h3>
+                        <p class="text-xs text-slate-600 mb-2">اختر العبارة المبسطة الصحيحة للشعاع <span class="math-vec">V</span> باستخدام علاقة شال:</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer">
+                                <input type="radio" name="q1" value="wrong1" class="text-blue-600">
+                                <span class="math-expr font-bold"><span class="math-vec">V</span> = <span class="math-vec">AB</span> + <span class="math-vec">CB</span></span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer">
+                                <input type="radio" name="q1" value="correct" class="text-blue-600">
+                                <span class="math-expr font-bold"><span class="math-vec">V</span> = <span class="math-vec">BA</span> + <span class="math-vec">BC</span></span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer">
+                                <input type="radio" name="q1" value="wrong2" class="text-blue-600">
+                                <span class="math-expr font-bold"><span class="math-vec">V</span> = 2<span class="math-vec">AC</span></span>
+                            </label>
+                        </div>
+                        <button onclick="checkQuestion1()" class="mt-2.5 w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-lg transition">
+                            تحقق من الإجابة الأولى
+                        </button>
+                        <div id="q1-feedback" class="hidden mt-2 p-2.5 rounded-lg text-xs leading-relaxed"></div>
+                    </div>
+
+                    <!-- السؤال 2 -->
+                    <div class="border border-slate-200 rounded-xl p-3.5">
+                        <h3 class="font-bold text-sm text-blue-900 mb-1">2) إنشاء النقطة <span class="math-expr">D</span> بحيث <span class="math-vec">AD</span> = <span class="math-vec">V</span>:</h3>
+                        <p class="text-xs text-slate-600 mb-3">
+                            اسحب النقطة <b class="text-rose-600">D</b> على الشبكة في اليسار وضعها في الموضع الصحيح، أو حرّك النقطة الكيفية <b class="text-purple-600">M</b> للتأكد من ثبات الشعاع <span class="math-vec">V</span>.
+                        </p>
+                        <div class="flex gap-2">
+                            <button onclick="checkPointD()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-lg transition shadow">
+                                <i class="fa-solid fa-check-circle ml-1"></i> تحقق من موضع D
+                            </button>
+                            <button onclick="showSolutionTab3()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold py-2.5 px-3 rounded-lg transition">
+                                إظهار الحل
+                            </button>
+                        </div>
+                        <div id="q2-feedback" class="hidden mt-2.5 p-2.5 rounded-lg text-xs leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة الرسم 3 -->
+            <div class="lg:col-span-7 bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                <div class="flex flex-wrap justify-between items-center px-2 pb-2 text-xs text-slate-600 gap-2">
+                    <span><i class="fa-solid fa-bullseye text-rose-600 ml-1"></i> ضع النقطة <b>D</b> في مكانها الصحيح، وجرّب تحريك <b>M</b>!</span>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-1 cursor-pointer font-semibold">
+                            <input type="checkbox" id="show-m-vectors" checked onchange="drawTab3()" class="rounded text-purple-600">
+                            إظهار أشعة M
+                        </label>
+                        <span id="coords-tab3" class="font-mono bg-slate-100 px-2 py-0.5 rounded">D(?, ?)</span>
+                    </div>
+                </div>
+                <div class="relative w-full h-[450px] md:h-[510px] bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+                    <canvas id="canvas3" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500">
+        مورد رقمي تفاعلي لمادة الرياضيات • السنة الأولى ثانوي (ج م ع وتك) • محور الحساب الشعاعي ومعادلة مستقيم
+    </footer>
+
+    <script>
+        // =========================================================================
+        // إعدادات عامة للشبكة والرسم الهندسي
+        // =========================================================================
+        const GRID_SIZE = 34; // حجم المربع الواحد بالبكسل
+        let activeTab = 'tab1';
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-400', 'text-slate-900', 'shadow');
+                btn.classList.add('text-white', 'hover:bg-white/10');
+            });
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('text-white', 'hover:bg-white/10');
+            activeBtn.classList.add('bg-amber-400', 'text-slate-900', 'shadow');
+
+            resizeAllCanvases();
+        }
+
+        // تحويل إحداثيات المعلم (x, y) إلى بكسل في Canvas
+        function toPixel(canvas, pt) {
+            const cx = Math.round(canvas.width / 2);
+            const cy = Math.round(canvas.height / 2);
+            return {
+                x: cx + pt.x * GRID_SIZE,
+                y: cy - pt.y * GRID_SIZE
+            };
+        }
+
+        // تحويل البكسل إلى إحداثيات المعلم مقربة لأقرب عدد صحيح (Snap to Grid)
+        function toGrid(canvas, px, py) {
+            const cx = Math.round(canvas.width / 2);
+            const cy = Math.round(canvas.height / 2);
+            const maxX = Math.floor((canvas.width / 2) / GRID_SIZE) - 1;
+            const maxY = Math.floor((canvas.height / 2) / GRID_SIZE) - 1;
+            let gx = Math.round((px - cx) / GRID_SIZE);
+            let gy = Math.round((cy - py) / GRID_SIZE);
+            gx = Math.max(-maxX, Math.min(maxX, gx));
+            gy = Math.max(-maxY, Math.min(maxY, gy));
+            return { x: gx, y: gy };
+        }
+
+        // رسم الشبكة والمحورين
+        function drawGrid(ctx, canvas) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cx = Math.round(canvas.width / 2);
+            const cy = Math.round(canvas.height / 2);
+
+            // خطوط الشبكة الثانوية
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            for (let x = cx; x < canvas.width; x += GRID_SIZE) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let x = cx; x > 0; x -= GRID_SIZE) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = cy; y < canvas.height; y += GRID_SIZE) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+            for (let y = cy; y > 0; y -= GRID_SIZE) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            // المحوران الرئيسيان (O, i, j)
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+            ctx.stroke();
+
+            // نقطة المبدأ O
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 12px Cairo';
+            ctx.fillText('O', cx - 14, cy + 15);
+        }
+
+        // رسم سهم شعاع احترافي مع تسمية
+        function drawVector(ctx, canvas, p1, p2, color, label = '', dashed = false, width = 3) {
+            const a = toPixel(canvas, p1);
+            const b = toPixel(canvas, p2);
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const len = Math.hypot(dx, dy);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            if (dashed) ctx.setLineDash([6, 5]);
+
+            if (len < 2) {
+                // شعاع معدوم
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, 5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = 12;
+
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x - (headLen - 3) * Math.cos(angle), b.y - (headLen - 3) * Math.sin(angle));
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y);
+            ctx.lineTo(b.x - headLen * Math.cos(angle - Math.PI / 6), b.y - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(b.x - headLen * Math.cos(angle + Math.PI / 6), b.y - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                const nx = -Math.sin(angle) * 16;
+                const ny = Math.cos(angle) * 16;
+                ctx.font = 'bold 14px Cairo';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, mx + nx, my + ny);
+            }
+            ctx.restore();
+        }
+
+        // رسم نقطة قابلة للسحب
+        function drawPoint(ctx, canvas, pt, name, color, radius = 6) {
+            const p = toPixel(canvas, pt);
+            ctx.save();
+            // هالة خارجية
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, radius + 4, 0, Math.PI * 2);
+            ctx.fillStyle = color + '25';
+            ctx.fill();
+
+            // الدائرة الأساسية
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            // اسم النقطة
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 15px Cairo';
+            ctx.fillText(name, p.x + 10, p.y - 10);
+            ctx.restore();
+        }
+
+        // دالة مساعدة لتفعيل السحب بالماوس واللمس على أي Canvas
+        function enableDragging(canvas, pointsObj, onUpdate) {
+            let draggingKey = null;
+
+            function getPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            function startDrag(e) {
+                const pos = getPos(e);
+                let minDist = 24;
+                for (const key in pointsObj) {
+                    const p = toPixel(canvas, pointsObj[key]);
+                    const d = Math.hypot(pos.x - p.x, pos.y - p.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        draggingKey = key;
+                    }
+                }
+            }
+
+            function moveDrag(e) {
+                if (!draggingKey) return;
+                e.preventDefault();
+                const pos = getPos(e);
+                const newGrid = toGrid(canvas, pos.x, pos.y);
+                if (pointsObj[draggingKey].x !== newGrid.x || pointsObj[draggingKey].y !== newGrid.y) {
+                    pointsObj[draggingKey].x = newGrid.x;
+                    pointsObj[draggingKey].y = newGrid.y;
+                    onUpdate();
+                }
+            }
+
+            function endDrag() {
+                draggingKey = null;
+            }
+
+            canvas.addEventListener('mousedown', startDrag);
+            window.addEventListener('mousemove', moveDrag);
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', startDrag, { passive: false });
+            window.addEventListener('touchmove', moveDrag, { passive: false });
+            window.addEventListener('touchend', endDrag);
+        }
+
+        // =========================================================================
+        // منطق القسم الأول: مفهوم وتساوي شعاعين
+        // =========================================================================
+        const canvas1 = document.getElementById('canvas1');
+        const ctx1 = canvas1.getContext('2d');
+        const pts1 = {
+            A: { x: -4, y: 1 },
+            B: { x: -1, y: 3 },
+            C: { x: 1, y: -2 },
+            D: { x: 4, y: 0 }
+        };
+
+        function resetTab1() {
+            pts1.A = { x: -4, y: 1 };
+            pts1.B = { x: -1, y: 3 };
+            pts1.C = { x: 1, y: -2 };
+            pts1.D = { x: 3, y: 1 };
+            drawTab1();
+        }
+
+        function setEqualVectors() {
+            pts1.A = { x: -4, y: 1 };
+            pts1.B = { x: -1, y: 3 };
+            pts1.C = { x: 1, y: -2 };
+            pts1.D = { x: 4, y: 0 };
+            drawTab1();
+        }
+
+        function setOppositeVectorsTab1() {
+            pts1.A = { x: -4, y: 1 };
+            pts1.B = { x: -1, y: 3 };
+            pts1.C = { x: 4, y: 0 };
+            pts1.D = { x: 1, y: -2 };
+            drawTab1();
+        }
+
+        function drawTab1() {
+            drawGrid(ctx1, canvas1);
+
+            const ab = { x: pts1.B.x - pts1.A.x, y: pts1.B.y - pts1.A.y };
+            const cd = { x: pts1.D.x - pts1.C.x, y: pts1.D.y - pts1.C.y };
+
+            const magAB = Math.hypot(ab.x, ab.y);
+            const magCD = Math.hypot(cd.x, cd.y);
+
+            // شرط التوازي (الارتباط الخطي)
+            const cross = ab.x * cd.y - ab.y * cd.x;
+            const dot = ab.x * cd.x + ab.y * cd.y;
+
+            const sameDir = (magAB > 0 && magCD > 0 && cross === 0);
+            const sameSense = (sameDir && dot > 0);
+            const sameMag = (Math.abs(magAB - magCD) < 0.001);
+            const isEqual = (ab.x === cd.x && ab.y === cd.y);
+
+            // رسم القطرين ومنتصفيهما إذا كان مفعلاً
+            if (document.getElementById('toggle-diagonals').checked) {
+                const pA = toPixel(canvas1, pts1.A);
+                const pD = toPixel(canvas1, pts1.D);
+                const pB = toPixel(canvas1, pts1.B);
+                const pC = toPixel(canvas1, pts1.C);
+
+                ctx1.save();
+                ctx1.setLineDash([5, 5]);
+                ctx1.lineWidth = 1.5;
+                ctx1.strokeStyle = '#e11d48';
+                ctx1.beginPath(); ctx1.moveTo(pA.x, pA.y); ctx1.lineTo(pD.x, pD.y); ctx1.stroke();
+
+                ctx1.strokeStyle = '#9333ea';
+                ctx1.beginPath(); ctx1.moveTo(pB.x, pB.y); ctx1.lineTo(pC.x, pC.y); ctx1.stroke();
+                ctx1.restore();
+
+                const midAD = { x: (pts1.A.x + pts1.D.x) / 2, y: (pts1.A.y + pts1.D.y) / 2 };
+                const midBC = { x: (pts1.B.x + pts1.C.x) / 2, y: (pts1.B.y + pts1.C.y) / 2 };
+
+                const pmAD = toPixel(canvas1, midAD);
+                const pmBC = toPixel(canvas1, midBC);
+
+                ctx1.fillStyle = '#e11d48';
+                ctx1.beginPath(); ctx1.arc(pmAD.x, pmAD.y, 4.5, 0, Math.PI * 2); ctx1.fill();
+
+                ctx1.fillStyle = '#9333ea';
+                ctx1.beginPath(); ctx1.arc(pmBC.x, pmBC.y, 4.5, 0, Math.PI * 2); ctx1.fill();
+
+                document.getElementById('mid-ad').textContent = `(${midAD.x}, ${midAD.y})`;
+                document.getElementById('mid-bc').textContent = `(${midBC.x}, ${midBC.y})`;
+            }
+
+            // رسم الشعاعين
+            drawVector(ctx1, canvas1, pts1.A, pts1.B, '#2563eb', 'AB', false, 3.5);
+            drawVector(ctx1, canvas1, pts1.C, pts1.D, '#059669', 'CD', false, 3.5);
+
+            // رسم النقاط
+            drawPoint(ctx1, canvas1, pts1.A, 'A', '#1d4ed8');
+            drawPoint(ctx1, canvas1, pts1.B, 'B', '#1d4ed8');
+            drawPoint(ctx1, canvas1, pts1.C, 'C', '#047857');
+            drawPoint(ctx1, canvas1, pts1.D, 'D', '#047857');
+
+            // تحديث واجهة المعلومات
+            document.getElementById('coords-tab1').textContent =
+                `A(${pts1.A.x},${pts1.A.y}) B(${pts1.B.x},${pts1.B.y}) | C(${pts1.C.x},${pts1.C.y}) D(${pts1.D.x},${pts1.D.y})`;
+
+            updateConditionRow('cond-dir', sameDir);
+            document.getElementById('val-dir').textContent = sameDir ? '(AB) // (CD)' : '(AB) ∦ (CD)';
+
+            updateConditionRow('cond-sense', sameSense);
+            document.getElementById('val-sense').textContent = sameDir
+                ? (sameSense ? 'نفس الجهة' : 'اتجاهان متعاكسان')
+                : 'منحيان مختلفان';
+
+            updateConditionRow('cond-mag', sameMag);
+            document.getElementById('val-mag').textContent = `AB=${magAB.toFixed(1)} , CD=${magCD.toFixed(1)}`;
+
+            const card = document.getElementById('eq-status-card');
+            const icon = document.getElementById('eq-icon');
+            const title = document.getElementById('eq-title');
+            const sub = document.getElementById('eq-subtitle');
+
+            if (isEqual) {
+                card.className = 'p-4 rounded-xl border-2 mb-4 transition-all bg-emerald-50 border-emerald-500';
+                icon.className = 'w-10 h-10 rounded-full flex items-center justify-center text-white text-lg bg-emerald-600';
+                icon.innerHTML = '<i class="fa-solid fa-equals"></i>';
+                title.textContent = 'الشعاعان متساويان: AB = CD';
+                title.className = 'font-bold text-base text-emerald-900';
+                sub.textContent = 'تحققت الشروط الثلاثة، والرباعي ABDC متوازي أضلاع (أو نقط على استقامة).';
+            } else {
+                card.className = 'p-4 rounded-xl border-2 mb-4 transition-all bg-slate-50 border-slate-300';
+                icon.className = 'w-10 h-10 rounded-full flex items-center justify-center text-white text-lg bg-slate-400';
+                icon.innerHTML = '<i class="fa-solid fa-not-equal"></i>';
+                title.textContent = 'الشعاعان غير متساويين';
+                title.className = 'font-bold text-base text-slate-800';
+                sub.textContent = 'حرّك النقاط لمطابقة المنحى والاتجاه والطويلة.';
+            }
+        }
+
+        function updateConditionRow(id, ok) {
+            const el = document.getElementById(id);
+            if (ok) {
+                el.className = 'p-2.5 text-center font-bold text-emerald-600';
+                el.innerHTML = '<i class="fa-solid fa-check"></i>';
+            } else {
+                el.className = 'p-2.5 text-center font-bold text-rose-600';
+                el.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            }
+        }
+
+        enableDragging(canvas1, pts1, drawTab1);
+
+        // =========================================================================
+        // منطق القسم الثاني: مجموع وفرق شعاعين
+        // =========================================================================
+        const canvas2 = document.getElementById('canvas2');
+        const ctx2 = canvas2.getContext('2d');
+        let opMode = 'chasles';
+        const pts2 = {
+            A: { x: -4, y: -1 },
+            B: { x: -1, y: 3 },
+            C: { x: 4, y: 1 }
+        };
+
+        function resetTab2() {
+            pts2.A = { x: -4, y: -1 };
+            pts2.B = { x: -1, y: 3 };
+            pts2.C = { x: 4, y: 1 };
+            drawTab2();
+        }
+
+        function setOpMode(mode) {
+            opMode = mode;
+            document.querySelectorAll('.op-btn').forEach(b => {
+                b.className = 'op-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs text-center transition';
+            });
+            const active = document.getElementById('mode-' + mode);
+            active.className = 'op-btn p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-bold text-xs text-center transition';
+            drawTab2();
+        }
+
+        function drawTab2() {
+            drawGrid(ctx2, canvas2);
+            const exp = document.getElementById('op-explanation');
+
+            if (opMode === 'chasles') {
+                // AB + BC = AC
+                drawVector(ctx2, canvas2, pts2.A, pts2.B, '#2563eb', 'AB', false, 3.5);
+                drawVector(ctx2, canvas2, pts2.B, pts2.C, '#059669', 'BC', false, 3.5);
+                drawVector(ctx2, canvas2, pts2.A, pts2.C, '#e11d48', 'AC = AB + BC', false, 4);
+
+                drawPoint(ctx2, canvas2, pts2.A, 'A', '#1d4ed8');
+                drawPoint(ctx2, canvas2, pts2.B, 'B', '#047857');
+                drawPoint(ctx2, canvas2, pts2.C, 'C', '#be123c');
+
+                const v1 = { x: pts2.B.x - pts2.A.x, y: pts2.B.y - pts2.A.y };
+                const v2 = { x: pts2.C.x - pts2.B.x, y: pts2.C.y - pts2.B.y };
+                const vr = { x: v1.x + v2.x, y: v1.y + v2.y };
+
+                exp.innerHTML = `
+                    <strong class="text-blue-900 block mb-1">علاقة شال (نهاية الأول هي بداية الثاني):</strong>
+                    من أجل كل ثلاث نقط <span class="math-expr font-bold">A, B, C</span> من المستوي فإن:
+                    <div class="mt-2 bg-white p-2 rounded-lg text-center font-bold text-rose-700 math-expr border border-blue-100">
+                        <span class="math-vec">AB</span> + <span class="math-vec">BC</span> = <span class="math-vec">AC</span>
+                    </div>
+                `;
+                updateOpValues('AB', v1, 'BC', v2, 'AC', vr);
+
+            } else if (opMode === 'parallelogram') {
+                // AB + AC = AD (نفس المبدأ A)
+                const v1 = { x: pts2.B.x - pts2.A.x, y: pts2.B.y - pts2.A.y };
+                const v2 = { x: pts2.C.x - pts2.A.x, y: pts2.C.y - pts2.A.y };
+                const ptD = { x: pts2.A.x + v1.x + v2.x, y: pts2.A.y + v1.y + v2.y };
+
+                // أضلاع متوازي الأضلاع المتقطعة
+                drawVector(ctx2, canvas2, pts2.B, ptD, '#94a3b8', '', true, 2);
+                drawVector(ctx2, canvas2, pts2.C, ptD, '#94a3b8', '', true, 2);
+
+                drawVector(ctx2, canvas2, pts2.A, pts2.B, '#2563eb', 'u = AB', false, 3.5);
+                drawVector(ctx2, canvas2, pts2.A, pts2.C, '#059669', 'v = AC', false, 3.5);
+                drawVector(ctx2, canvas2, pts2.A, ptD, '#e11d48', 'u + v = AD', false, 4);
+
+                drawPoint(ctx2, canvas2, pts2.A, 'A', '#0f172a');
+                drawPoint(ctx2, canvas2, pts2.B, 'B', '#1d4ed8');
+                drawPoint(ctx2, canvas2, pts2.C, 'C', '#047857');
+                drawPoint(ctx2, canvas2, ptD, 'D', '#be123c', 5);
+
+                exp.innerHTML = `
+                    <strong class="text-blue-900 block mb-1">قاعدة متوازي الأضلاع (نفس المبدأ A):</strong>
+                    إذا مثّلنا شعاعين <span class="math-vec">u</span> و <span class="math-vec">v</span> من نفس المبدأ <span class="math-expr">A</span>، فإن مجموعهما هو <span class="math-vec">AD</span> حيث <span class="math-expr font-bold">ABDC</span> متوازي أضلاع:
+                    <div class="mt-2 bg-white p-2 rounded-lg text-center font-bold text-rose-700 math-expr border border-blue-100">
+                        <span class="math-vec">AB</span> + <span class="math-vec">AC</span> = <span class="math-vec">AD</span>
+                    </div>
+                `;
+                updateOpValues('AB', v1, 'AC', v2, 'AD', { x: v1.x + v2.x, y: v1.y + v2.y });
+
+            } else if (opMode === 'diff') {
+                // u - v = u + (-v)
+                const v1 = { x: pts2.B.x - pts2.A.x, y: pts2.B.y - pts2.A.y }; // AB = u
+                const v2 = { x: pts2.C.x - pts2.A.x, y: pts2.C.y - pts2.A.y }; // AC = v
+                const negV2End = { x: pts2.B.x - v2.x, y: pts2.B.y - v2.y };   // B + (-v)
+
+                drawVector(ctx2, canvas2, pts2.A, pts2.B, '#2563eb', 'u = AB', false, 3.5);
+                drawVector(ctx2, canvas2, pts2.A, pts2.C, '#059669', 'v = AC', false, 3.5);
+                // رسم معاكس الشعاع v من النقطة B
+                drawVector(ctx2, canvas2, pts2.B, negV2End, '#f59e0b', '-v', true, 2.5);
+                // المحصلة u - v = CB
+                drawVector(ctx2, canvas2, pts2.A, negV2End, '#e11d48', 'u - v', false, 4);
+
+                drawPoint(ctx2, canvas2, pts2.A, 'A', '#0f172a');
+                drawPoint(ctx2, canvas2, pts2.B, 'B', '#1d4ed8');
+                drawPoint(ctx2, canvas2, pts2.C, 'C', '#047857');
+
+                exp.innerHTML = `
+                    <strong class="text-blue-900 block mb-1">فرق شعاعين (إضافة المعاكس):</strong>
+                    لحساب <span class="math-expr"><span class="math-vec">u</span> - <span class="math-vec">v</span></span> نضيف إلى <span class="math-vec">u</span> معاكس <span class="math-vec">v</span> (بالبرتقالي المتقطع):
+                    <div class="mt-2 bg-white p-2 rounded-lg text-center font-bold text-rose-700 math-expr border border-blue-100">
+                        <span class="math-vec">AB</span> - <span class="math-vec">AC</span> = <span class="math-vec">AB</span> + <span class="math-vec">CA</span> = <span class="math-vec">CB</span>
+                    </div>
+                `;
+                updateOpValues('u', v1, 'v', v2, 'u - v', { x: v1.x - v2.x, y: v1.y - v2.y });
+            }
+        }
+
+        function updateOpValues(l1, v1, l2, v2, lr, vr) {
+            document.getElementById('lbl-v1').textContent = l1;
+            document.getElementById('val-v1').textContent = `(${v1.x}, ${v1.y})`;
+            document.getElementById('lbl-v2').textContent = l2;
+            document.getElementById('val-v2').textContent = `(${v2.x}, ${v2.y})`;
+            document.getElementById('lbl-vres').textContent = lr;
+            document.getElementById('val-vres').textContent = `(${vr.x}, ${vr.y})`;
+        }
+
+        enableDragging(canvas2, pts2, drawTab2);
+
+        // =========================================================================
+        // منطق القسم الثالث: التطبيق التفاعلي V = MA - 2MB + MC = AD
+        // =========================================================================
+        const canvas3 = document.getElementById('canvas3');
+        const ctx3 = canvas3.getContext('2d');
+        const pts3 = {
+            A: { x: -4, y: 2 },
+            B: { x: -1, y: -1 },
+            C: { x: 2, y: 3 },
+            M: { x: -3, y: -3 },
+            D: { x: 2, y: -2 } // موضع ابتدائي يضعه الطالب
+        };
+
+        function newExerciseTab3() {
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            pts3.A = { x: rand(-5, -2), y: rand(1, 4) };
+            pts3.B = { x: rand(-2, 1), y: rand(-3, 0) };
+            pts3.C = { x: rand(1, 4), y: rand(1, 4) };
+            pts3.M = { x: rand(-4, 3), y: -4 };
+            pts3.D = { x: 0, y: 0 };
+
+            document.getElementById('q2-feedback').classList.add('hidden');
+            drawTab3();
+        }
+
+        function getTargetD() {
+            // V = BA + BC = (A - B) + (C - B)
+            // D = A + V
+            const vx = (pts3.A.x - pts3.B.x) + (pts3.C.x - pts3.B.x);
+            const vy = (pts3.A.y - pts3.B.y) + (pts3.C.y - pts3.B.y);
+            return { x: pts3.A.x + vx, y: pts3.A.y + vy, vx, vy };
+        }
+
+        function drawTab3() {
+            drawGrid(ctx3, canvas3);
+            const target = getTargetD();
+
+            // رسم المثلث ABC بخط خفيف
+            const pA = toPixel(canvas3, pts3.A);
+            const pB = toPixel(canvas3, pts3.B);
+            const pC = toPixel(canvas3, pts3.C);
+            ctx3.save();
+            ctx3.strokeStyle = '#cbd5e1';
+            ctx3.lineWidth = 1.5;
+            ctx3.beginPath();
+            ctx3.moveTo(pA.x, pA.y); ctx3.lineTo(pB.x, pB.y); ctx3.lineTo(pC.x, pC.y); ctx3.closePath();
+            ctx3.stroke();
+            ctx3.restore();
+
+            // إظهار أشعة M لتوضيح أن محصلتها تساوي V مهما تغيرت M
+            if (document.getElementById('show-m-vectors').checked) {
+                drawVector(ctx3, canvas3, pts3.M, pts3.A, '#a855f7', 'MA', true, 1.8);
+                drawVector(ctx3, canvas3, pts3.M, pts3.B, '#a855f7', 'MB', true, 1.8);
+                drawVector(ctx3, canvas3, pts3.M, pts3.C, '#a855f7', 'MC', true, 1.8);
+
+                // رسم الشعاع V انطلاقاً من M لإثبات ثباته
+                const mEnd = { x: pts3.M.x + target.vx, y: pts3.M.y + target.vy };
+                drawVector(ctx3, canvas3, pts3.M, mEnd, '#9333ea', 'V (ثابت)', false, 3);
+            }
+
+            // رسم الشعاع الذي أنشأه الطالب AD
+            drawVector(ctx3, canvas3, pts3.A, pts3.D, '#e11d48', 'AD', false, 3.5);
+
+            // رسم النقاط
+            drawPoint(ctx3, canvas3, pts3.A, 'A', '#1d4ed8');
+            drawPoint(ctx3, canvas3, pts3.B, 'B', '#1d4ed8');
+            drawPoint(ctx3, canvas3, pts3.C, 'C', '#1d4ed8');
+            drawPoint(ctx3, canvas3, pts3.M, 'M', '#7e22ce');
+            drawPoint(ctx3, canvas3, pts3.D, 'D', '#e11d48', 7);
+
+            document.getElementById('coords-tab3').textContent = `D(${pts3.D.x}, ${pts3.D.y})`;
+        }
+
+        function checkQuestion1() {
+            const selected = document.querySelector('input[name="q1"]:checked');
+            const fb = document.getElementById('q1-feedback');
+            fb.classList.remove('hidden');
+
+            if (!selected) {
+                fb.className = 'mt-2 p-2.5 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-300';
+                fb.textContent = 'يرجى اختيار إحدى الإجابات أولاً.';
+                return;
+            }
+
+            if (selected.value === 'correct') {
+                fb.className = 'mt-2 p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-900 border border-emerald-400';
+                fb.innerHTML = `
+                    <strong><i class="fa-solid fa-check-circle ml-1"></i> أحسنت! إجابة صحيحة:</strong><br>
+                    بإدخال النقطة <span class="math-expr">B</span> حسب علاقة شال:<br>
+                    <span class="math-expr font-bold">V = (MB + BA) - 2MB + (MB + BC) = BA + BC</span><br>
+                    وبما أن النقط <span class="math-expr">A, B, C</span> ثابتة فإن الشعاع <span class="math-vec">V</span> ثابت ومستقل عن <span class="math-expr">M</span>.
+                `;
+            } else {
+                fb.className = 'mt-2 p-2.5 rounded-lg text-xs bg-rose-50 text-rose-900 border border-rose-300';
+                fb.innerHTML = `
+                    <strong><i class="fa-solid fa-circle-xmark ml-1"></i> حاول مرة أخرى:</strong><br>
+                    تلميح: أدخل النقطة <span class="math-expr font-bold">B</span> في كل من <span class="math-vec">MA</span> و <span class="math-vec">MC</span> باستعمال علاقة شال.
+                `;
+            }
+        }
+
+        function checkPointD() {
+            const target = getTargetD();
+            const fb = document.getElementById('q2-feedback');
+            fb.classList.remove('hidden');
+
+            if (pts3.D.x === target.x && pts3.D.y === target.y) {
+                fb.className = 'mt-2.5 p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-900 border border-emerald-400 font-semibold';
+                fb.innerHTML = `
+                    <i class="fa-solid fa-trophy text-amber-500 ml-1"></i> <strong>ممتاز!</strong> موضع النقطة <span class="math-expr">D(${target.x}, ${target.y})</span> صحيح تماماً.<br>
+                    لاحظ أن <span class="math-vec">AD</span> يوازي ويساوي الشعاع <span class="math-vec">V</span> المنطلق من <span class="math-expr">M</span> مهما حركت <span class="math-expr">M</span>!
+                `;
+            } else {
+                fb.className = 'mt-2.5 p-2.5 rounded-lg text-xs bg-rose-50 text-rose-900 border border-rose-300';
+                fb.innerHTML = `
+                    <strong>الموضع غير دقيق بعد:</strong><br>
+                    أنت وضعت <span class="math-expr">D(${pts3.D.x}, ${pts3.D.y})</span>. تذكر أن <span class="math-expr font-bold">AD = BA + BC</span>، أي ابدأ من <span class="math-expr">A</span> وأضف مركبتي <span class="math-vec">BA</span> ثم <span class="math-vec">BC</span>.
+                `;
+            }
+        }
+
+        function showSolutionTab3() {
+            const target = getTargetD();
+            pts3.D.x = target.x;
+            pts3.D.y = target.y;
+            drawTab3();
+            checkPointD();
+        }
+
+        enableDragging(canvas3, pts3, drawTab3);
+
+        // =========================================================================
+        // ضبط أبعاد اللوحات عند التحميل وتغيير حجم النافذة
+        // =========================================================================
+        function resizeAllCanvases() {
+            [
+                { canvas: canvas1, draw: drawTab1 },
+                { canvas: canvas2, draw: drawTab2 },
+                { canvas: canvas3, draw: drawTab3 }
+            ].forEach(item => {
+                const parent = item.canvas.parentElement;
+                if (parent && parent.clientWidth > 0) {
+                    item.canvas.width = parent.clientWidth;
+                    item.canvas.height = parent.clientHeight;
+                    item.draw();
+                }
+            });
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+        window.onload = function () {
+            resizeAllCanvases();
+        };
+    </script>
+</body>
+</html>
